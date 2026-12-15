@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brocolator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="jogo"></canvas>
+
+  <!-- Menu inicial -->
+  <div id="tela-inicio" class="tela">
+    <div class="painel">
+      <canvas id="logo-heroi" width="16" height="16"></canvas>
+      <h1>Brocolator</h1>
+      <p>As pragas invadiram a horta! Sobreviva a 15 ondas.</p>
+      <p class="dica">Mover: <b>WASD</b> ou <b>setas</b> · As armas atiram sozinhas · Pausa: <b>Esc</b> · Som: <b>M</b></p>
+      <button id="btn-jogar">Jogar</button>
+    </div>
+  </div>
+
+  <!-- Subir de nível -->
+  <div id="tela-nivel" class="tela oculta">
+    <div class="painel">
+      <h2>Subiu de nível! <span id="niveis-pendentes"></span></h2>
+      <p>Escolha uma melhoria:</p>
+      <div id="opcoes-nivel" class="cartas"></div>
+    </div>
+  </div>
+
+  <!-- Loja -->
+  <div id="tela-loja" class="tela oculta">
+    <div class="painel largo">
+      <div class="topo-loja">
+        <div><h2>Feira da Horta · próxima: onda <span id="loja-onda"></span></h2>
+        <p class="previa" id="loja-previa"></p></div>
+        <div class="sementes"><img class="ic-semente" alt=""><span id="loja-sementes"></span></div>
+      </div>
+      <div id="itens-loja" class="cartas"></div>
+      <div class="rodape-loja">
+        <button id="btn-rerolar">Trocar itens · <span id="custo-rerolar"></span></button>
+        <button id="btn-proxima" class="primario">Próxima onda ▶</button>
+      </div>
+      <div class="colunas">
+        <div><h3>Armas (<span id="qtd-armas"></span>/6)</h3><div id="lista-armas" class="lista"></div></div>
+        <div><h3>Atributos</h3><div id="lista-atributos" class="lista"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pausa -->
+  <div id="tela-pausa" class="tela oculta">
+    <div class="painel">
+      <h2>Pausado</h2>
+      <button id="btn-continuar" class="primario">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Fim -->
+  <div id="tela-fim" class="tela oculta">
+    <div class="painel">
+      <h2 id="fim-titulo"></h2>
+      <p id="fim-texto"></p>
+      <button id="btn-reiniciar" class="primario">Jogar de novo</button>
+    </div>
+  </div>
+
+  <script src="src/arte.js"></script>
+  <script src="src/som.js"></script>
+  <script src="src/jogo.js"></script>
+</body>
+</html>

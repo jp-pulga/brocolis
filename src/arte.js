@@ -1,0 +1,362 @@
+// Arte em pixel art do Brocolator.
+// Cada sprite é uma grade de letras; cada letra é uma cor da paleta e '.' é transparente.
+// Os sprites são convertidos uma vez em canvas (normal, espelhado e o "piscar branco" de quando leva dano).
+'use strict';
+
+const Arte = (() => {
+  // paleta base: Sweetie 16, com alguns tons a mais
+  const PAL = {
+    k: '#1a1c2c', // contorno
+    g: '#257179', G: '#38b764', l: '#a7f070', L: '#e4ffb0',
+    w: '#f4f4f4', s: '#94b0c2', S: '#566c86', e: '#000000',
+    y: '#ffcd75', Y: '#ef7d57', r: '#e43b44', o: '#b13e53', n: '#ff9fb0',
+    p: '#5d275d', P: '#9a6ad6', q: '#c9b0ff',
+    b: '#3b5dc9', B: '#29366f', c: '#73eff7', C: '#41a6f6',
+    t: '#7a4b2a', T: '#c28d5a',
+  };
+
+  const SPR = {
+    // ---------- herói ----------
+    brocolis_0: [
+      '.....kkkkkk.....',
+      '...kkGGlGGGkk...',
+      '..kGGlLGGGlGGk..',
+      '.kGlLGGGkGlLGGk.',
+      '.kGGGGlGGGGGGGk.',
+      'kGGlGGGGGlLGGGGk',
+      'kGGGGkkGGGGkkGGk',
+      '.kGGkwekGGkwekGk',
+      '.kkGGkkGGGGkkGk.',
+      '...kkllllllkk...',
+      '....kllkklllk...',
+      '....kllllllk....',
+      '....kl.llllk....',
+      '....kllllllk....',
+      '...kkllk.kllk...',
+      '...kkkk...kkk...',
+    ],
+    brocolis_1: [
+      '................',
+      '.....kkkkkk.....',
+      '...kkGGlGGGkk...',
+      '..kGGlLGGGlGGk..',
+      '.kGlLGGGkGlLGGk.',
+      '.kGGGGlGGGGGGGk.',
+      'kGGlGGGGGlLGGGGk',
+      'kGGGGkkGGGGkkGGk',
+      '.kGGkwekGGkwekGk',
+      '.kkGGkkGGGGkkGk.',
+      '...kkllllllkk...',
+      '....kllkklllk...',
+      '....kllllllk....',
+      '....kllllllk....',
+      '....kllkkllk....',
+      '....kkk..kkk....',
+    ],
+    // ---------- pragas (2 quadros cada) ----------
+    pulgao_0: [
+      '....k.....',
+      '.....k....',
+      '...kkkkk..',
+      '..kllllLk.',
+      '.kweklllLk',
+      '.kkkllllLk',
+      '.kllllllk.',
+      '..kkkkkk..',
+      '..k.k.k...',
+    ],
+    pulgao_1: [
+      '...k......',
+      '....k.....',
+      '...kkkkk..',
+      '..kllllLk.',
+      '.kweklllLk',
+      '.kkkllllLk',
+      '.kllllllk.',
+      '..kkkkkk..',
+      '.k.k.k....',
+    ],
+    lagarta_0: [
+      '..k.k...............',
+      '...kk..kkk..kkk.....',
+      '.kkyykkyyykkyyykkk..',
+      'kweyyykyYykyyYykyyk.',
+      'kkkyyykyyykyyykyyyk.',
+      '.kyyykkkyykkyykkyyk.',
+      '..kkk...kk..kk..kk..',
+    ],
+    lagarta_1: [
+      '.k..k...............',
+      '..kk...kkk.....kkk..',
+      '.kkyykkyyyk..kkyyyk.',
+      'kweyyykyYyykkyyYyyk.',
+      'kkkyyykyyyyyyyyyyyk.',
+      '.kyyykkkyykkkyykkk..',
+      '..kk...kk....kk.....',
+    ],
+    lesma_0: [
+      '..........kkkk....',
+      '........kkPPPPkk..',
+      'k......kPqqqPPPPk.',
+      '.k....kPqPPPkqPPk.',
+      '.kk..kPPqPkPqPPPk.',
+      'kwek.kPPPqqqPPPk..',
+      'kkkk.kPPPPPPPPk...',
+      '.kqqqkkkkkkkkqqk..',
+      '..kqqqqqqqqqqqqqk.',
+      '...kkkkkkkkkkkkk..',
+    ],
+    lesma_1: [
+      '..........kkkk....',
+      '........kkPPPPkk..',
+      '.k.....kPqqqPPPPk.',
+      '..k...kPqPPPkqPPk.',
+      '.kk..kPPqPkPqPPPk.',
+      'kwek.kPPPqqqPPPk..',
+      'kkkk.kPPPPPPPPk...',
+      '.kqqqkkkkkkkkqqqk.',
+      '..kqqqqqqqqqqqqqqk',
+      '...kkkkkkkkkkkkkk.',
+    ],
+    besouro_0: [
+      '...kkkkkkk..',
+      'kkkbbbkbbbk.',
+      'kwebbbbkbbbk',
+      'kkkbbCbkbCbk',
+      '.kkbbbbkbbbk',
+      '..kkbbbkbbk.',
+      '..k.kkkkkk..',
+      '.k..k..k..k.',
+    ],
+    besouro_1: [
+      '...kkkkkkk..',
+      'kkkbbbkbbbk.',
+      'kwebbbbkbbbk',
+      'kkkbbCbkbCbk',
+      '.kkbbbbkbbbk',
+      '..kkbbbkbbk.',
+      '..kkkkkkk.k.',
+      '..k..k..k...',
+    ],
+    vespa_0: [
+      '....kkk.....',
+      '...kwwwk....',
+      '....kkk.....',
+      '..kkkkkkk...',
+      '.kyykykyykk.',
+      'kweykykyyykk',
+      'kkkykykyykk.',
+      '..kkkkkkk...',
+    ],
+    vespa_1: [
+      '............',
+      '............',
+      '..kkwwwk....',
+      '..kkkkkkk...',
+      '.kyykykyykk.',
+      'kweykykyyykk',
+      'kkkykykyykk.',
+      '..kkkkkkk...',
+    ],
+    coroa: [
+      'y..y..y',
+      'yy.y.yy',
+      'yyyyyyy',
+      'yYyYyYy',
+      'kkkkkkk',
+    ],
+    // ---------- coisas no chão ----------
+    semente: ['..kk', '.klk', 'kyyk', 'kyTk', '.kk.'],
+    tomate: ['..G..', '.kGk.', 'krwrk', 'krrrk', 'korok', '.kkk.'],
+    aviso: ['r.....r', '.r...r.', '..r.r..', '...r...', '..r.r..', '.r...r.', 'r.....r'],
+    // ---------- armas (ícones que orbitam o brócolis e aparecem na loja) ----------
+    arma_ervilha: ['.kkkkkk.', 'kGlGlGlk', 'kGGGGGGk', '.kkkkkk.'],
+    arma_cenoura: [
+      '.....GkG',
+      '.....kGk',
+      '....kYYk',
+      '...kYYk.',
+      '..kYyk..',
+      '.kYYk...',
+      'kYk.....',
+      'kk......',
+    ],
+    arma_pimenta: [
+      '.....kG.',
+      '....kGk.',
+      '..kkrrk.',
+      '.krrwrk.',
+      'krrrrk..',
+      'krrrk...',
+      'krok....',
+      '.kk.....',
+    ],
+    arma_milho: [
+      '.G..G.',
+      '.GkkG.',
+      'kyyYyk',
+      'kyYyyk',
+      'kYyyYk',
+      'kyyYyk',
+      'GkyykG',
+      '.GkkG.',
+    ],
+    arma_alho: [
+      '...k...',
+      '..kwk..',
+      '.kwwsk.',
+      'kwswwsk',
+      'kwwswwk',
+      'kswwwsk',
+      '.kkkkk.',
+    ],
+    arma_abobora: [
+      '...Gk...',
+      '.kkGkkk.',
+      'kYYkYYYk',
+      'kYkYYkYk',
+      'kYYYYYYk',
+      'kYkkkkYk',
+      '.kkkkkk.',
+    ],
+    // ---------- projéteis ----------
+    tiro_ervilha: ['.kk.', 'klLk', 'kllk', '.kk.'],
+    tiro_cenoura: ['.kk.', 'kYyk', 'kYYk', '.kk.'],
+    tiro_pimenta: ['.y..', 'yYy.', 'YrYy', '.rY.'],
+    tiro_milho: ['.ww.', 'wwsw', 'wwww', '.ww.'],
+    tiro_abobora: ['.kGk.', 'kYkYk', 'kYYYk', '.kkk.'],
+    tiro_inimigo: ['.kk.', 'kPqk', 'kPPk', '.kk.'],
+    // ---------- itens da loja ----------
+    item_adubo: ['..kkkk..', '.kTTTTk.', 'kTTtTTTk', 'kTtttTTk', 'kTTtTTTk', 'kTTTTTTk', '.kkkkkk.'],
+    item_regador: ['.kkk..kk', 'kssskks.', 'ksSssskk', 'kssssk..', 'kSsssk..', '.kkkk...'],
+    item_sol: ['...y....', '.y.y.y..', '..kkk...', 'yykyykyy', '..kkk...', '.y.y.y..', '...y....'],
+    item_chuva: ['..kkk...', '.kwwwkk.', 'kwwwwwwk', '.kkkkkk.', '.c..c..c', 'c..c..c.'],
+    item_botas: ['.kkk....', '.ktk....', '.ktk....', '.kttkkk.', '.ktttttk', '.kkkkkkk'],
+    item_luneta: ['......kk', '....kksk', '..kkssk.', 'kkssk...', 'kssk....', '.kk.....'],
+    item_espantalho: ['..kyyk..', '.kyyyyk.', '..kTTk..', 'TTkttkTT', '..ktTk..', '..ktk...', '..ktk...'],
+    item_joaninha: ['...kk...', '.krkkrk.', 'krrkrrrk', 'krkkrkrk', 'krrkrrrk', '.krkkrk.', '..k..k..'],
+    item_ima: ['.kkkkk.', 'krrrrrk', 'krkkkrk', 'krk.krk', 'kwk.kwk', 'kkk.kkk'],
+    item_faca: ['......kk', '.....ksk', '....kssk', '...kssk.', '..kssk..', '.ktkk...', 'kttk....', 'kkk.....'],
+    item_cogumelo: ['..kkkk..', '.krwrrk.', 'krrrrwrk', 'kkkkkkkk', '..kwwk..', '..kwwk..', '..kkkk..'],
+    item_minhoca: ['........', '.kkk....', 'knnnk.kk', 'kn.knknk', 'kn..knnk', '.k...kk.'],
+  };
+
+  // a rainha é a lagarta recolorida (laranja e vermelha)
+  for (const q of [0, 1]) SPR['rainha_' + q] = SPR['lagarta_' + q].map((l) => l.replace(/Y/g, 'r').replace(/y/g, 'Y'));
+  // elites: lesma vermelha e besouro blindado (carmim com brilho rosa)
+  for (const q of [0, 1]) SPR['lesmona_' + q] = SPR['lesma_' + q].map((l) => l.replace(/P/g, 'o').replace(/q/g, 'n'));
+  for (const q of [0, 1]) SPR['besourao_' + q] = SPR['besouro_' + q].map((l) => l.replace(/b/g, 'o').replace(/C/g, 'n'));
+
+  // ---------- conversão em canvas (com cache) ----------
+  const cache = new Map();
+  function feito(nome, variante = 'normal') {
+    const chave = nome + '|' + variante;
+    if (cache.has(chave)) return cache.get(chave);
+    const linhas = SPR[nome];
+    const h = linhas.length, w = Math.max(...linhas.map((l) => l.length));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const ch = linhas[j][variante === 'espelhado' || variante === 'brancoEsp' ? w - 1 - i : i];
+        if (!ch || ch === '.' || ch === ' ') continue;
+        x.fillStyle = variante.startsWith('branco') ? '#ffffff' : PAL[ch];
+        x.fillRect(i, j, 1, 1);
+      }
+    }
+    cache.set(chave, c);
+    return c;
+  }
+
+  // desenha um sprite centrado em (x, y), já em pixels da tela baixa
+  function sprite(ctx, nome, x, y, { espelhar = false, branco = false, escala = 1 } = {}) {
+    const v = branco ? (espelhar ? 'brancoEsp' : 'branco') : (espelhar ? 'espelhado' : 'normal');
+    const img = feito(nome, v);
+    const w = img.width * escala, h = img.height * escala;
+    ctx.drawImage(img, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+  }
+
+  // ícone grande para HTML (loja)
+  const urls = new Map();
+  function url(nome) {
+    if (!SPR[nome]) return null;
+    if (!urls.has(nome)) urls.set(nome, feito(nome).toDataURL());
+    return urls.get(nome);
+  }
+
+  // ---------- primitivas em pixel ----------
+  function circuloCheio(ctx, cx, cy, r, cor) {
+    ctx.fillStyle = cor;
+    for (let dy = -r; dy <= r; dy++) {
+      const dx = Math.floor(Math.sqrt(r * r - dy * dy));
+      ctx.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1);
+    }
+  }
+  function anel(ctx, cx, cy, r, cor) {
+    ctx.fillStyle = cor;
+    for (let dy = -r; dy <= r; dy++) {
+      const dx = Math.floor(Math.sqrt(r * r - dy * dy));
+      ctx.fillRect(cx - dx, cy + dy, 1, 1);
+      ctx.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+    for (let dx = -r; dx <= r; dx++) {
+      const dy = Math.floor(Math.sqrt(r * r - dx * dx));
+      ctx.fillRect(cx + dx, cy - dy, 1, 1);
+      ctx.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+  }
+  function sombra(ctx, cx, cy, w) {
+    ctx.fillStyle = 'rgba(20,10,5,.38)';
+    w = Math.round(w);
+    ctx.fillRect(Math.round(cx - w / 2), cy, w, 1);
+    ctx.fillRect(Math.round(cx - w / 2 + 1), cy + 1, w - 2, 1);
+    ctx.fillRect(Math.round(cx - w / 2 + 1), cy - 1, w - 2, 1);
+  }
+
+  // ---------- chão da horta (gerado uma vez) ----------
+  function chao(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    let semente = 7;
+    const rnd = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+    x.fillStyle = '#73492b'; x.fillRect(0, 0, w, h);
+    // sulcos de terra arada
+    for (let y = 6; y < h; y += 22) {
+      x.fillStyle = '#5a3a24'; x.fillRect(0, y, w, 5);
+      x.fillStyle = '#8a5a35'; x.fillRect(0, y - 1, w, 1);
+    }
+    // torrões e pedrinhas
+    for (let i = 0; i < w * h / 90; i++) {
+      const px = Math.floor(rnd() * w), py = Math.floor(rnd() * h), r = rnd();
+      x.fillStyle = r < 0.5 ? '#8a5a35' : r < 0.8 ? '#62402a' : '#a7845f';
+      x.fillRect(px, py, r < 0.9 ? 1 : 2, 1);
+    }
+    // tufos de grama
+    for (let i = 0; i < w * h / 1100; i++) {
+      const px = Math.floor(rnd() * w), py = Math.floor(rnd() * h);
+      x.fillStyle = '#257179'; x.fillRect(px, py + 2, 5, 1);
+      x.fillStyle = '#38b764'; x.fillRect(px + 1, py, 1, 2); x.fillRect(px + 3, py, 1, 2); x.fillRect(px + 2, py - 1, 1, 3);
+      if (rnd() < 0.3) { x.fillStyle = '#a7f070'; x.fillRect(px + 2, py - 1, 1, 1); }
+    }
+    // florzinhas
+    for (let i = 0; i < w * h / 4000; i++) {
+      const px = Math.floor(rnd() * w), py = Math.floor(rnd() * h);
+      x.fillStyle = rnd() < 0.5 ? '#f4f4f4' : '#ff9fb0';
+      x.fillRect(px - 1, py, 3, 1); x.fillRect(px, py - 1, 1, 3);
+      x.fillStyle = '#ffcd75'; x.fillRect(px, py, 1, 1);
+    }
+    // cerca de madeira em volta
+    const cerca = (px, py, horizontal) => {
+      x.fillStyle = '#1a1c2c'; x.fillRect(px - 1, py - 1, horizontal ? 8 : 5, horizontal ? 5 : 8);
+      x.fillStyle = '#c28d5a'; x.fillRect(px, py, horizontal ? 6 : 3, horizontal ? 3 : 6);
+      x.fillStyle = '#7a4b2a'; x.fillRect(px, py + (horizontal ? 2 : 5), horizontal ? 6 : 3, 1);
+    };
+    for (let px = 0; px < w; px += 8) { cerca(px, 1, true); cerca(px, h - 4, true); }
+    for (let py = 0; py < h; py += 8) { cerca(1, py, false); cerca(w - 4, py, false); }
+    return c;
+  }
+
+  return { PAL, SPR, sprite, url, circuloCheio, anel, sombra, chao, feito };
+})();
