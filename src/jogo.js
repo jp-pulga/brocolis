@@ -55,18 +55,79 @@ function atributosIniciais() {
 // tipo: 'tiro' (projétil), 'leque' (vários projéteis), 'aura' (dano em volta), 'bomba' (explode)
 const ARMAS = {
   ervilha:  { nome: 'Atirador de Ervilha', icone: '🫛', tipo: 'tiro',  dano: 5,  cd: 0.75, alcance: 330, vel: 620, cor: '#8fd14f', raio: 5, preco: 15,
-    desc: 'Dispara ervilhas no inimigo mais próximo.' },
+    classes: ['grao'], desc: 'Dispara ervilhas no inimigo mais próximo.' },
   cenoura:  { nome: 'Lança de Cenoura',    icone: '🥕', tipo: 'tiro',  dano: 9,  cd: 0.95, alcance: 160, vel: 900, cor: '#ff8c2a', raio: 6, preco: 18, perfura: 1,
-    desc: 'Estocada curta e forte. Perfura 1 inimigo.' },
+    classes: ['raiz', 'perfurante'], desc: 'Estocada curta e forte. Perfura 1 inimigo.' },
   pimenta:  { nome: 'Pimenta Ardida',      icone: '🌶️', tipo: 'tiro',  dano: 6,  cd: 1.15, alcance: 300, vel: 520, cor: '#e8322a', raio: 7, preco: 22, perfura: 3,
-    desc: 'Atravessa até 3 inimigos.' },
+    classes: ['tempero', 'perfurante'], desc: 'Atravessa até 3 inimigos.' },
   milho:    { nome: 'Pipoqueira',          icone: '🌽', tipo: 'leque', dano: 3,  cd: 1.2,  alcance: 260, vel: 560, cor: '#ffe066', raio: 4, preco: 20, qtd: 4, abertura: 0.6,
-    desc: 'Leque de 4 pipocas. Ótima de perto.' },
+    classes: ['grao', 'estouro'], desc: 'Leque de 4 pipocas. Ótima de perto.' },
   alho:     { nome: 'Bafo de Alho',        icone: '🧄', tipo: 'aura',  dano: 3,  cd: 0.5,  alcance: 85,  cor: 'rgba(240,240,210,.18)', preco: 20,
-    desc: 'Fere tudo que chegar perto.' },
+    classes: ['raiz', 'tempero'], desc: 'Fere tudo que chegar perto.' },
   abobora:  { nome: 'Abóbora Explosiva',   icone: '🎃', tipo: 'bomba', dano: 12, cd: 1.9,  alcance: 340, vel: 380, cor: '#ff9d1c', raio: 9, preco: 28, explosao: 70,
-    desc: 'Explode e fere em área.' },
+    classes: ['estouro'], desc: 'Explode e fere em área.' },
 };
+
+// ---------- classes das armas (conjuntos) ----------
+// Uma arma pode ter mais de uma classe e conta para todas. Com 2 ou mais armas da mesma classe
+// o conjunto dá um bônus; `bonus` tem o valor para 2, 3, 4, 5 e 6 armas.
+const CLASSES_ARMA = {
+  grao:       { nome: 'Grão',       cor: '#a7f070', atrib: 'velAtaque', bonus: [6, 12, 18, 24, 30] },
+  raiz:       { nome: 'Raiz',       cor: '#ef7d57', atrib: 'armadura',  bonus: [1, 2, 3, 4, 5] },
+  tempero:    { nome: 'Tempero',    cor: '#e43b44', atrib: 'dano',      bonus: [5, 10, 15, 20, 25] },
+  perfurante: { nome: 'Perfurante', cor: '#73eff7', atrib: 'alcance',   bonus: [20, 40, 60, 80, 100] },
+  estouro:    { nome: 'Estouro',    cor: '#ffcd75', atrib: 'critico',   bonus: [4, 8, 12, 16, 20] },
+};
+const MIN_CONJUNTO = 2;
+
+function contarClassesArma(armas = jogo.armas) {
+  const cont = {};
+  for (const a of armas) for (const c of ARMAS[a.id].classes) cont[c] = (cont[c] || 0) + 1;
+  return cont;
+}
+function bonusConjunto(classe, qtd) {
+  if (qtd < MIN_CONJUNTO) return 0;
+  const b = CLASSES_ARMA[classe].bonus;
+  return b[Math.min(qtd - MIN_CONJUNTO, b.length - 1)];
+}
+// tira o bônus antigo dos atributos e põe o novo; chame sempre que as armas mudarem
+function recalcularConjuntos() {
+  for (const [k, v] of Object.entries(jogo.conjuntos)) jogo.atrib[k] -= v;
+  jogo.conjuntos = {};
+  for (const [classe, qtd] of Object.entries(contarClassesArma())) {
+    const b = bonusConjunto(classe, qtd);
+    if (b) jogo.conjuntos[CLASSES_ARMA[classe].atrib] = (jogo.conjuntos[CLASSES_ARMA[classe].atrib] || 0) + b;
+  }
+  for (const [k, v] of Object.entries(jogo.conjuntos)) jogo.atrib[k] += v;
+}
+
+// ---------- classes do Brocolator ----------
+// O jogador combina quantas quiser na tela inicial: os efeitos somam, a arma inicial é a da
+// primeira classe escolhida e cada classe além da primeira encarece a feira.
+const CLASSES = {
+  jardineiro: { nome: 'Jardineiro', icone: '🌱', arma: 'ervilha', efeito: { vidaMax: 4, regen: 2, dano: -10 } },
+  ceifador:   { nome: 'Ceifador',   icone: '🌾', arma: 'cenoura', efeito: { dano: 20, critico: 5, vidaMax: -4 } },
+  semeador:   { nome: 'Semeador',   icone: '🌻', arma: 'milho',   efeito: { velAtaque: 20, alcance: -40 } },
+  guardiao:   { nome: 'Guardião',   icone: '🛡️', arma: 'alho',    efeito: { armadura: 3, vidaMax: 3, velocidade: -10 } },
+  catador:    { nome: 'Catador',    icone: '🧺', arma: 'ervilha', efeito: { coleta: 60, sorte: 15, velAtaque: -10 } },
+  pimenteiro: { nome: 'Pimenteiro', icone: '🔥', arma: 'pimenta', efeito: { rouboVida: 4, dano: 10, vidaMax: -3 } },
+  artilheiro: { nome: 'Artilheiro', icone: '💣', arma: 'abobora', efeito: { alcance: 60, critico: 8, velAtaque: -12 } },
+};
+const ARMA_PADRAO = 'ervilha';
+const PRECO_POR_CLASSE_EXTRA = 0.10;
+let classesEscolhidas = []; // ids na ordem em que foram escolhidas; vale para a próxima partida
+
+function fmtEfeito(k, v) {
+  const nome = NOMES_ATRIB[k], pct = nome.endsWith(' %');
+  return `${v > 0 ? '+' : '−'}${Math.abs(v)}${pct ? '%' : ''} ${pct ? nome.slice(0, -2) : nome}`;
+}
+function somarEfeitos(efeitos) {
+  const total = {};
+  for (const ef of efeitos) for (const [k, v] of Object.entries(ef)) total[k] = (total[k] || 0) + v;
+  return total;
+}
+function armaInicial(classes = classesEscolhidas) { return classes.length ? CLASSES[classes[0]].arma : ARMA_PADRAO; }
+function acrescimoPreco(classes) { return PRECO_POR_CLASSE_EXTRA * Math.max(0, classes.length - 1); }
 
 function novaArma(id) {
   return { id, nivel: 1, recarga: rand(0, 0.4), angulo: 0 };
@@ -134,7 +195,9 @@ function novoJogo() {
     niveisPendentes: 0,
     atrib: atributosIniciais(),
     jogador: { x: MUNDO.w / 2, y: MUNDO.h / 2, vida: 10, invuln: 0, olhar: 1, passo: 0 },
-    armas: [novaArma('ervilha')],
+    classes: [...classesEscolhidas],
+    armas: [novaArma(armaInicial())],
+    conjuntos: {},  // bônus dos conjuntos de armas já somados em atrib
     itens: [],
     inimigos: [],
     avisos: [],     // marcas de onde uma praga vai nascer
@@ -153,6 +216,8 @@ function novoJogo() {
     custoRerolar: 2,
     tremor: 0,
   };
+  for (const id of jogo.classes) aplicarEfeito(CLASSES[id].efeito);
+  recalcularConjuntos();
   jogo.jogador.vida = jogo.atrib.vidaMax;
 }
 
@@ -196,6 +261,7 @@ function comecar() { Som.iniciar(); novoJogo(); anunciarOnda(); esconderTelas();
 
 $('btn-jogar').onclick = comecar;
 $('btn-reiniciar').onclick = comecar;
+$('btn-classes').onclick = () => { jogo = null; desenharClasses(); mostrar('tela-inicio'); };
 $('btn-continuar').onclick = continuar;
 $('btn-proxima').onclick = proximaOnda;
 $('btn-rerolar').onclick = () => {
@@ -252,7 +318,7 @@ function abrirNivel() {
   mostrar('tela-nivel');
 }
 
-function precoNaOnda(base) { return Math.round(base * (1 + 0.12 * (jogo.onda - 1))); }
+function precoNaOnda(base) { return Math.round(base * (1 + 0.12 * (jogo.onda - 1)) * (1 + acrescimoPreco(jogo.classes))); }
 
 function gerarLoja() {
   jogo.loja = [];
@@ -293,6 +359,7 @@ function comprar(oferta) {
     const igual = jogo.armas.find((a) => a.id === oferta.id && a.nivel < 4);
     if (igual && jogo.armas.length >= MAX_ARMAS) igual.nivel = Math.min(4, igual.nivel + oferta.nivel);
     else { const a = novaArma(oferta.id); a.nivel = oferta.nivel; jogo.armas.push(a); }
+    recalcularConjuntos();
   } else {
     const item = ITENS.find((i) => i.id === oferta.id);
     aplicarEfeito(item.efeito);
@@ -320,6 +387,83 @@ function carta(icone, nome, desc, tipo, sprite) {
   return c;
 }
 
+// etiqueta colorida de uma classe de arma; com `qtd`, mostra quantas armas dela o jogador tem
+function etiquetaClasse(id, qtd) {
+  const s = document.createElement('span');
+  s.className = 'etiqueta';
+  s.style.setProperty('--cor', CLASSES_ARMA[id].cor);
+  s.textContent = CLASSES_ARMA[id].nome + (qtd ? ` ×${qtd}` : '');
+  return s;
+}
+
+// linhas de efeito (bônus em verde, penalidade em vermelho)
+function linhasEfeito(efeito) {
+  const box = document.createElement('div');
+  for (const [k, v] of Object.entries(efeito)) {
+    if (!v) continue;
+    const l = document.createElement('div');
+    l.className = v > 0 ? 'bom' : 'ruim';
+    l.textContent = fmtEfeito(k, v);
+    box.appendChild(l);
+  }
+  return box;
+}
+
+// tela inicial: escolha das classes do Brocolator
+function desenharClasses() {
+  const box = $('opcoes-classe');
+  box.innerHTML = '';
+  for (const [id, cl] of Object.entries(CLASSES)) {
+    const ordem = classesEscolhidas.indexOf(id);
+    const c = carta(cl.icone, cl.nome, '', ordem >= 0 ? `Classe · ${ordem + 1}ª` : 'Classe');
+    c.classList.add('clicavel', 'classe');
+    // a arte da classe: o Brocolator com a peça dela
+    const img = document.createElement('img');
+    img.src = Arte.urlHeroi([id]); img.alt = '';
+    c.querySelector('.icone').replaceChildren(img);
+    c.classList.toggle('escolhida', ordem >= 0);
+    c.setAttribute('role', 'button');
+    c.setAttribute('aria-pressed', ordem >= 0);
+    c.tabIndex = 0;
+    const desc = c.querySelector('.desc');
+    desc.appendChild(linhasEfeito(cl.efeito));
+    const arma = document.createElement('div');
+    arma.className = 'arma-inicial';
+    arma.textContent = 'Arma: ' + ARMAS[cl.arma].nome;
+    desc.appendChild(arma);
+    const alternar = () => {
+      Som.tocar('clique');
+      if (ordem >= 0) classesEscolhidas.splice(ordem, 1); else classesEscolhidas.push(id);
+      desenharClasses();
+    };
+    c.onclick = alternar;
+    c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } };
+    box.appendChild(c);
+  }
+
+  // o Brocolator do topo veste tudo o que está marcado
+  const logo = $('logo-heroi').getContext('2d');
+  logo.clearRect(0, 0, 32, 28);
+  logo.drawImage(Arte.heroi(classesEscolhidas, 0), 0, 0);
+
+  const r = $('resumo-classes');
+  r.innerHTML = '';
+  const titulo = document.createElement('div');
+  titulo.className = 'resumo-titulo';
+  titulo.textContent = classesEscolhidas.length
+    ? classesEscolhidas.map((id) => CLASSES[id].nome).join(' + ')
+    : 'Sem classe: Brocolator comum';
+  r.appendChild(titulo);
+  const total = somarEfeitos(classesEscolhidas.map((id) => CLASSES[id].efeito));
+  const efeitos = linhasEfeito(total);
+  efeitos.className = 'resumo-efeitos';
+  r.appendChild(efeitos);
+  const extra = document.createElement('div');
+  const acresc = Math.round(acrescimoPreco(classesEscolhidas) * 100);
+  extra.textContent = `Arma inicial: ${ARMAS[armaInicial()].nome}` + (acresc ? ` · Preços da feira +${acresc}%` : '');
+  r.appendChild(extra);
+}
+
 const ROMANOS = ['', 'I', 'II', 'III', 'IV'];
 function desenharLoja() {
   $('loja-onda').textContent = jogo.onda + 1;
@@ -328,6 +472,7 @@ function desenharLoja() {
   $('custo-rerolar').textContent = jogo.custoRerolar;
   $('btn-rerolar').disabled = jogo.sementes < jogo.custoRerolar;
 
+  const contagem = contarClassesArma();
   const box = $('itens-loja');
   box.innerHTML = '';
   for (const of of jogo.loja) {
@@ -335,6 +480,10 @@ function desenharLoja() {
     if (of.tipo === 'arma') {
       const a = ARMAS[of.id];
       c = carta(a.icone, `${a.nome} ${ROMANOS[of.nivel]}`, a.desc, 'Arma', 'arma_' + of.id);
+      const tags = document.createElement('div');
+      tags.className = 'etiquetas';
+      for (const cl of a.classes) tags.appendChild(etiquetaClasse(cl, contagem[cl]));
+      c.appendChild(tags);
     } else {
       const it = ITENS.find((i) => i.id === of.id);
       c = carta(it.icone, it.nome, it.desc, 'Item', 'item_' + it.id);
@@ -357,7 +506,38 @@ function desenharLoja() {
     const img = document.createElement('img');
     img.src = Arte.url('arma_' + a.id); img.alt = '';
     s.append(img, ` ${ARMAS[a.id].nome} ${ROMANOS[a.nivel]}`);
+    for (const cl of ARMAS[a.id].classes) s.appendChild(etiquetaClasse(cl));
     $('lista-armas').appendChild(s);
+  }
+
+  // conjuntos: quantas armas de cada classe, o bônus ativo e o próximo degrau
+  $('lista-conjuntos').innerHTML = '';
+  for (const [id, cl] of Object.entries(CLASSES_ARMA)) {
+    const qtd = contagem[id] || 0;
+    const atual = bonusConjunto(id, qtd);
+    const s = document.createElement('span');
+    s.className = 'conjunto' + (atual ? ' ativo' : '');
+    s.appendChild(etiquetaClasse(id));
+    const prox = Math.max(MIN_CONJUNTO, qtd + 1);
+    const proxBonus = bonusConjunto(id, prox);
+    let txt = ` ${qtd} · ${atual ? fmtEfeito(cl.atrib, atual) : 'sem bônus'}`;
+    if (proxBonus > atual) txt += ` · com ${prox}: ${fmtEfeito(cl.atrib, proxBonus)}`;
+    s.append(txt);
+    $('lista-conjuntos').appendChild(s);
+  }
+
+  $('lista-classes').innerHTML = '';
+  if (!jogo.classes.length) {
+    const s = document.createElement('span');
+    s.textContent = 'Sem classe';
+    $('lista-classes').appendChild(s);
+  }
+  for (const id of jogo.classes) {
+    const s = document.createElement('span');
+    const img = document.createElement('img');
+    img.src = Arte.urlHeroi([id]); img.alt = ''; img.className = 'retrato';
+    s.append(img, ` ${CLASSES[id].nome}`);
+    $('lista-classes').appendChild(s);
   }
   $('lista-atributos').innerHTML = '';
   for (const [k, nome] of Object.entries(NOMES_ATRIB)) {
@@ -412,6 +592,7 @@ function fim(vitoria) {
   $('fim-texto').textContent = vitoria
     ? `Você derrotou a Lagarta-Rainha! Nível ${jogo.nivel}, ${jogo.armas.length} armas.`
     : `Você chegou à onda ${jogo.onda} no nível ${jogo.nivel}.`;
+  if (jogo.classes.length) $('fim-texto').textContent += ' Classes: ' + jogo.classes.map((id) => CLASSES[id].nome).join(' + ') + '.';
   mostrar('tela-fim');
 }
 
@@ -870,8 +1051,8 @@ function redimensionar() {
 }
 addEventListener('resize', redimensionar);
 redimensionar();
-$('logo-heroi').getContext('2d').drawImage(Arte.feito('brocolis_0'), 0, 0);
 document.querySelectorAll('.ic-semente').forEach((i) => { i.src = Arte.url('semente'); });
+desenharClasses();
 
 // mundo -> tela baixa
 const bx = (x) => Math.round((x - camX) / ART) + tremX;
@@ -915,7 +1096,7 @@ function desenharBrocolis(j, t) {
   const quadro = andando ? Math.floor(j.passo / 2) % 2 : Math.floor(t * 2) % 2;
   const x = bx(j.x), y = by(j.y);
   Arte.sombra(bctx, x, y + 8, 14);
-  Arte.sprite(bctx, 'brocolis_' + quadro, x, y, { espelhar: j.olhar < 0 });
+  Arte.desenharHeroi(bctx, jogo.classes, quadro, x, y, j.olhar < 0);
 }
 
 function desenhar() {
@@ -1078,4 +1259,6 @@ function quadro(agora) {
 requestAnimationFrame(quadro);
 
 // para testes automatizados
-window.__brocolis = { get jogo() { return jogo; }, novoJogo, atualizar, atualizarColeta, ARMAS, ITENS, PRAGAS };
+window.__brocolis = { get jogo() { return jogo; }, novoJogo, atualizar, atualizarColeta, ARMAS, ITENS, PRAGAS,
+  CLASSES, CLASSES_ARMA, comprar, recalcularConjuntos, contarClassesArma, bonusConjunto,
+  get classes() { return classesEscolhidas; }, set classes(v) { classesEscolhidas = [...v]; desenharClasses(); } };
