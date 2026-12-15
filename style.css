@@ -15,9 +15,14 @@
   --corpo: "VT323", monospace;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
-body { background: var(--contorno); color: var(--texto); font-family: var(--corpo); font-size: 22px; line-height: 1.1; }
-canvas#jogo { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--contorno); color: var(--texto); font-family: var(--corpo); font-size: 22px; line-height: 1.1;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* dvh: a altura que sobra com a barra do navegador do celular à vista (100vh passa dela e estica o desenho).
+   touch-action: o dedo na arena é o manche, não rolagem nem zoom */
+canvas#jogo { display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh;
+  image-rendering: pixelated; touch-action: none; }
 img, #logo-heroi { image-rendering: pixelated; }
 
 .tela { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -27,10 +32,11 @@ img, #logo-heroi { image-rendering: pixelated; }
 /* painel com borda "em degraus" de pixel */
 .painel {
   background: var(--painel); padding: 24px 28px; max-width: 680px; width: 100%; text-align: center;
+  max-height: 100%; overflow: auto; overscroll-behavior: contain; /* em tela baixa o painel rola em vez de cortar */
   border: 4px solid var(--contorno);
   box-shadow: inset 4px 4px 0 #566c86, inset -4px -4px 0 var(--painel-escuro), 8px 8px 0 rgba(0,0,0,.45);
 }
-.painel.largo { max-width: 1000px; max-height: 94vh; overflow: auto; }
+.painel.largo { max-width: 1000px; max-height: min(94vh, 100%); }
 
 h1, h2, h3, button, .tipo, .nome, .sementes { font-family: var(--titulo); font-weight: normal; }
 h1 { margin: 8px 0 14px; font-size: 30px; line-height: 1.35; color: var(--verde-claro);
@@ -47,8 +53,13 @@ button {
   font-size: 12px; cursor: pointer; padding: 12px 16px; color: var(--texto);
   background: #566c86; border: 4px solid var(--contorno);
   box-shadow: inset -4px -4px 0 #333c57, inset 4px 4px 0 #94b0c2;
+  touch-action: manipulation;
 }
-button:hover:not(:disabled) { filter: brightness(1.15); }
+/* só com mouse: no toque o :hover fica grudado depois de tocar */
+@media (hover: hover) {
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  .carta.clicavel:hover { border-color: var(--verde-claro); transform: translateY(-3px); }
+}
 button:active:not(:disabled) { box-shadow: inset 4px 4px 0 #333c57; transform: translateY(2px); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button.primario, #btn-jogar { background: var(--verde); color: var(--contorno);
@@ -67,7 +78,9 @@ button.primario, #btn-jogar { background: var(--verde); color: var(--contorno);
 .carta .tipo { font-size: 8px; color: var(--verde); letter-spacing: .05em; }
 .carta.comprado { opacity: .35; }
 .carta.clicavel { cursor: pointer; }
-.carta.clicavel:hover { border-color: var(--verde-claro); transform: translateY(-3px); }
+/* a dica de como mover troca conforme o aparelho */
+.so-toque { display: none; }
+@media (pointer: coarse) { .so-teclado { display: none; } .so-toque { display: block; } }
 
 .topo-loja, .rodape-loja { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .topo-loja h2 { margin: 0; text-align: left; }
@@ -106,3 +119,70 @@ h3.centro { text-align: center; margin-top: 18px; }
 .rodape-inicio { position: sticky; bottom: -24px; background: var(--painel); padding: 10px 0 24px; margin-bottom: -24px; }
 .rodape-inicio .resumo { margin-bottom: 10px; }
 .rodape-inicio #btn-jogar { margin-top: 0; }
+
+/* ===== celular ===== */
+
+/* botões de som e pausa por cima da arena: só em aparelho de toque (body.toque) e durante a onda (body.na-onda) */
+.hud-botoes { position: fixed; top: 8px; right: 8px; z-index: 5; display: none; gap: 8px; }
+body.toque.na-onda .hud-botoes { display: flex; }
+#btn-som .xis, #btn-som.mudo .ondas { display: none; }
+#btn-som.mudo .xis { display: inline; }
+.hud-botoes button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.hud-botoes svg { width: 20px; height: 20px; shape-rendering: crispEdges; fill: var(--texto); }
+
+/* celular em pé */
+@media (max-width: 640px) {
+  .tela { padding: 8px; }
+  .painel { padding: 16px 12px; }
+  h1 { font-size: 22px; margin: 4px 0 8px; }
+  h2 { font-size: 14px; margin-bottom: 8px; }
+  #logo-heroi { width: 96px; height: 84px; }
+  button { min-height: 44px; }
+
+  /* cartas em duas colunas, em vez de uma fila comprida */
+  .cartas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .carta, .carta.classe { width: auto; padding: 8px; gap: 6px; }
+  .carta .icone { height: 44px; }
+  .carta .icone img { height: 40px; }
+  .carta.classe .icone, .carta.classe .icone img { height: 64px; }
+  .carta .desc, .carta.classe .desc { font-size: 18px; }
+  .carta button { padding: 8px; }
+
+  /* tela inicial: resumo e Jogar presos embaixo, mais baixos */
+  .rodape-inicio { bottom: -16px; margin-bottom: -16px; padding: 8px 0 16px; }
+  .resumo { padding: 6px 8px; font-size: 18px; }
+  .resumo-titulo { font-size: 9px; }
+  #btn-jogar { width: 100%; padding: 12px; }
+
+  /* feira: sementes ao lado do título, botões lado a lado ocupando a largura */
+  .topo-loja { flex-wrap: nowrap; align-items: flex-start; }
+  .rodape-loja { flex-wrap: nowrap; gap: 8px; }
+  .rodape-loja button { flex: 1; padding: 10px 6px; font-size: 10px; line-height: 1.4; }
+  .previa { font-size: 19px; }
+}
+
+/* celular deitado: pouca altura */
+@media (max-height: 520px) {
+  .tela { padding: 8px; }
+  .painel { padding: 12px 16px; max-width: 100%; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 14px; margin-bottom: 6px; }
+  .cartas { flex-wrap: nowrap; gap: 8px; margin: 8px 0; }
+  .carta, .carta.classe { width: auto; flex: 1 1 0; min-width: 132px; padding: 8px; gap: 4px; }
+  #opcoes-classe { flex-wrap: wrap; }
+  .carta .icone { height: 40px; }
+  .carta .icone img { height: 36px; }
+  .carta.classe .icone, .carta.classe .icone img { height: 56px; }
+  .carta .desc, .carta.classe .desc { font-size: 18px; }
+  /* tela inicial em duas colunas: título, resumo e Jogar à esquerda (presos); as classes rolam à direita */
+  #tela-inicio .painel { display: grid; grid-template-columns: 230px 1fr; column-gap: 14px; align-content: start; }
+  #tela-inicio .painel > * { grid-column: 2; }
+  #tela-inicio .painel > #logo-heroi { grid-column: 1; grid-row: 1; justify-self: center; width: 64px; height: 56px; }
+  #tela-inicio .painel > h1 { grid-column: 1; grid-row: 2; }
+  #tela-inicio p, #tela-inicio h3 { margin: 2px 0 4px; }
+  #tela-inicio .painel > .rodape-inicio { grid-column: 1; grid-row: 3 / span 3; align-self: start; top: 0; bottom: auto; margin: 0; padding: 4px 0 0; }
+  .rodape-inicio .resumo { margin: 0 0 8px; padding: 6px 8px; font-size: 17px; }
+  .resumo-titulo { font-size: 9px; }
+  #btn-jogar { width: 100%; padding: 12px; }
+  #opcoes-classe { margin-top: 4px; }
+}

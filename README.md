@@ -8,6 +8,7 @@ você só se move, coleta sementes (XP + dinheiro) e monta o seu personagem entr
 Abra o `index.html` no navegador. Não precisa instalar nada.
 
 - **Mover:** WASD ou setas · **Pausa:** Esc · **Som:** M
+- **No celular ou tablet:** arraste o dedo na arena; onde o dedo encosta vira o centro do manche. Funciona em pé e deitado. Os botões do canto de cima ligam o som e pausam.
 - 15 ondas. A última tem a **Lagarta-Rainha**; se o tempo acabar com ela viva, ela fica furiosa.
 - No fim de cada onda, tudo o que ficou no chão (sementes e tomatinhos) voa até o Brocolator.
 - Entre as ondas: escolha uma melhoria por nível ganho e compre armas e itens na **Feira da Horta**.
