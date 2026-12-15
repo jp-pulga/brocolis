@@ -106,3 +106,43 @@ h3.centro { text-align: center; margin-top: 18px; }
 .rodape-inicio { position: sticky; bottom: -24px; background: var(--painel); padding: 10px 0 24px; margin-bottom: -24px; }
 .rodape-inicio .resumo { margin-bottom: 10px; }
 .rodape-inicio #btn-jogar { margin-top: 0; }
+
+/* feira: travar, juntar e vender */
+.carta .acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.carta .acoes > button:first-child { flex: 1; }
+.carta.travada { background: #20324a; }
+button.mini { font-size: 8px; padding: 6px 8px; border-width: 3px; box-shadow: inset -2px -2px 0 #333c57, inset 2px 2px 0 #94b0c2; }
+button.mini.escolhido { background: var(--amarelo); color: var(--contorno); box-shadow: inset -2px -2px 0 var(--laranja), inset 2px 2px 0 #fff3c4; }
+.lista button.mini { margin-left: 2px; }
+.nota { margin: 4px 0 0; text-align: left; color: var(--verde-claro); font-size: 20px; }
+.nota:empty, .novidade:empty { display: none; }
+.novidade { color: var(--verde-claro); }
+#tela-nivel .rodape-loja { margin-top: 4px; }
+#tela-fim button { margin: 4px; }
+
+/* tela inicial: Perigo, classes trancadas, recorde */
+.linha-perigo { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; text-align: left; }
+.linha-perigo .rotulo { font-family: var(--titulo); font-size: 11px; color: var(--verde-claro); }
+.linha-perigo .dica { flex: 1 1 320px; font-size: 19px; }
+.perigos { display: flex; gap: 6px; }
+.perigos button.mini { font-size: 11px; padding: 8px 10px; min-width: 40px; margin: 0; }
+.carta.trancada { opacity: .6; border-style: dashed; }
+.carta.classe.trancada .icone img { height: 42px; }
+.recorde { color: var(--amarelo); }
+.rodape-inicio button { margin: 0 4px; vertical-align: middle; }
+
+/* conquistas */
+.conquistas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin: 12px 0; }
+@media (max-width: 640px) { .conquistas { grid-template-columns: 1fr; } }
+.conquista { background: var(--carta); padding: 8px 10px; display: flex; gap: 10px; align-items: center; opacity: .6; border-left: 4px solid #566c86; }
+.conquista.feita { opacity: 1; border-left-color: var(--amarelo); }
+.conquista img { height: 32px; }
+.conquista b { display: block; font-family: var(--titulo); font-weight: normal; font-size: 10px; line-height: 1.6; color: var(--amarelo); }
+.conquista span { display: block; font-size: 19px; color: var(--texto-suave); }
+.conquista .premio { color: var(--verde-claro); }
+#avisos { position: fixed; top: 12px; right: 12px; z-index: 20; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.aviso-conquista { background: var(--painel); border: 4px solid var(--amarelo); padding: 8px 12px; display: flex; gap: 10px; align-items: center;
+  box-shadow: 6px 6px 0 rgba(0,0,0,.45); max-width: 340px; }
+.aviso-conquista img { height: 32px; }
+.aviso-conquista b { display: block; font-family: var(--titulo); font-weight: normal; font-size: 10px; line-height: 1.6; color: var(--amarelo); }
+.aviso-conquista span { font-size: 19px; }
