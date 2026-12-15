@@ -27,6 +27,51 @@ const ONDAS = [
 ];
 const ONDA_FINAL = ONDAS.length;
 const MAX_ARMAS = 6;
+const NIVEL_MAX = 4;   // nível máximo de uma arma
+const MAX_PRAGAS = 160; // limite de pragas vivas, para o jogo não pesar
+
+// ---------- modo infinito ----------
+// Depois da Rainha dá para seguir: as ondas passam a ser geradas, cada vez mais duras.
+// A cada 5 ondas a Rainha volta (mais forte); no meio do caminho há hordas e elites.
+const ondasInfinitas = new Map();
+function ondaInfinita(n) {
+  if (ondasInfinitas.has(n)) return ondasInfinitas.get(n);
+  const k = n - ONDA_FINAL; // 1, 2, 3...
+  const ciclo = k % 5;
+  const especial = ciclo === 0 ? 'rainha' : ciclo === 2 ? 'horda'
+    : ciclo === 4 ? (k % 10 === 4 ? 'elite:lesmona' : 'elite:besourao') : undefined;
+  const rainha = especial === 'rainha';
+  const info = {
+    dur: rainha ? 90 : 60, ritmo: Math.max(0.5, (rainha ? 1.2 : 0.9) - 0.02 * k), grupo: [3, 6],
+    mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 },
+    vida: 6.0 * Math.pow(1.18, k), max: Math.min(MAX_PRAGAS, (rainha ? 70 : 90) + 4 * k), especial,
+  };
+  ondasInfinitas.set(n, info);
+  return info;
+}
+
+// ---------- níveis de Perigo ----------
+// Multiplicadores sobre as pragas. Cada nível é liberado ao vencer o anterior.
+// ritmo < 1: os grupos nascem mais depressa · elite: vida extra das elites · rainhas: quantas vêm na onda final
+const PERIGOS = [
+  { vida: 1,    dano: 1,    vel: 1,    ritmo: 1 },
+  { vida: 1.15, dano: 1.1,  vel: 1,    ritmo: 1 },
+  { vida: 1.3,  dano: 1.2,  vel: 1,    ritmo: 0.92 },
+  { vida: 1.45, dano: 1.3,  vel: 1.05, ritmo: 0.88, elite: 1.5 },
+  { vida: 1.65, dano: 1.45, vel: 1.08, ritmo: 0.84, elite: 1.75 },
+  { vida: 1.9,  dano: 1.6,  vel: 1.1,  ritmo: 0.8,  elite: 2, rainhas: 2 },
+];
+function descPerigo(n) {
+  const p = PERIGOS[n];
+  if (n === 0) return 'A horta como ela é.';
+  const pct = (v) => `+${Math.round((v - 1) * 100)}%`;
+  const partes = [`Pragas com ${pct(p.vida)} de vida e ${pct(p.dano)} de dano`];
+  if (p.vel > 1) partes.push(`${pct(p.vel)} de velocidade`);
+  if (p.ritmo < 1) partes.push(`nascem ${Math.round((1 / p.ritmo - 1) * 100)}% mais depressa`);
+  if (p.elite) partes.push(`elites com ${pct(p.elite)} de vida`);
+  if (p.rainhas > 1) partes.push(`${p.rainhas} Rainhas na onda final`);
+  return partes.join(' · ') + '.';
+}
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('jogo');
@@ -38,6 +83,83 @@ const randInt = (a, b) => Math.floor(rand(a, b + 1));
 const escolher = (lista) => lista[Math.floor(Math.random() * lista.length)];
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- progresso salvo (localStorage) ----------
+// perigoMax: maior Perigo liberado · perigo e classes: a última escolha da tela inicial
+// conquistas: { id: true } · pragas: total eliminado em todas as partidas
+// recordes: por classe (ou 'nenhuma'): { onda, vitorias, perigo (maior vencido, -1 = nenhum) }
+const CHAVE_SAVE = 'brocolator-progresso';
+function saveVazio() { return { v: 1, perigoMax: 0, perigo: 0, classes: [], conquistas: {}, pragas: 0, recordes: {} }; }
+function carregarSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE_SAVE));
+    if (s && s.v === 1) {
+      // só aproveita o campo que tem o tipo certo; o resto volta ao padrão
+      const o = saveVazio();
+      const objeto = (v) => v && typeof v === 'object' && !Array.isArray(v);
+      const inteiro = (v) => Number.isFinite(v) && v >= 0;
+      if (inteiro(s.perigoMax)) o.perigoMax = Math.min(PERIGOS.length - 1, Math.floor(s.perigoMax));
+      if (inteiro(s.perigo)) o.perigo = Math.floor(s.perigo);
+      if (inteiro(s.pragas)) o.pragas = Math.floor(s.pragas);
+      if (Array.isArray(s.classes)) o.classes = s.classes.filter((c) => typeof c === 'string');
+      if (objeto(s.conquistas)) o.conquistas = s.conquistas;
+      if (objeto(s.recordes)) {
+        for (const [k, r] of Object.entries(s.recordes)) {
+          if (objeto(r) && inteiro(r.onda)) o.recordes[k] = { onda: r.onda, vitorias: inteiro(r.vitorias) ? r.vitorias : 0, perigo: Number.isFinite(r.perigo) ? r.perigo : -1 };
+        }
+      }
+      return o;
+    }
+  } catch { /* sem storage ou dado estragado: começa do zero */ }
+  return saveVazio();
+}
+function gravarSave() {
+  try { localStorage.setItem(CHAVE_SAVE, JSON.stringify(save)); } catch { /* sem storage */ }
+}
+let save = carregarSave();
+
+// ---------- conquistas ----------
+// Cada conquista libera uma classe, uma arma ou um item. O que não está aqui já começa liberado.
+const CONQUISTAS = [
+  { id: 'onda10',     nome: 'Calo na mão',        desc: 'Chegue à onda 10.',                               libera: { tipo: 'classe', id: 'capinador' } },
+  { id: 'vitoria',    nome: 'Horta salva',        desc: 'Derrote a Lagarta-Rainha.',                       libera: { tipo: 'classe', id: 'feirante' } },
+  { id: 'elite',      nome: 'Caça grande',        desc: 'Derrote uma elite.',                              libera: { tipo: 'arma', id: 'nabo' } },
+  { id: 'pragas500',  nome: 'Dedetizador',        desc: 'Elimine 500 pragas, somando as partidas.',        libera: { tipo: 'arma', id: 'foice' } },
+  { id: 'poupador',   nome: 'Pé-de-meia',         desc: 'Tenha 150 sementes guardadas.',                   libera: { tipo: 'item', id: 'composteira' } },
+  { id: 'arsenal',    nome: 'Arsenal completo',   desc: 'Tenha 6 armas ao mesmo tempo.',                   libera: { tipo: 'item', id: 'agulha' } },
+  { id: 'conjunto4',  nome: 'Tudo combinando',    desc: 'Tenha 4 armas da mesma classe.',                  libera: { tipo: 'item', id: 'fermento' } },
+  { id: 'perigo1',    nome: 'Gosto pelo risco',   desc: 'Vença no Perigo 1 ou maior.',                     libera: { tipo: 'item', id: 'molho' } },
+  { id: 'perigo3',    nome: 'Casca dura',         desc: 'Vença no Perigo 3 ou maior.',                     libera: { tipo: 'item', id: 'coroa' } },
+  { id: 'infinito20', nome: 'Sem hora para parar', desc: 'Chegue à onda 20 no modo infinito.',             libera: { tipo: 'item', id: 'minhocario' } },
+];
+function liberado(tipo, id) {
+  const c = CONQUISTAS.find((c) => c.libera.tipo === tipo && c.libera.id === id);
+  return !c || !!save.conquistas[c.id];
+}
+function nomeLiberado({ tipo, id }) {
+  if (tipo === 'classe') return 'Classe ' + CLASSES[id].nome;
+  if (tipo === 'arma') return 'Arma ' + ARMAS[id].nome;
+  return 'Item ' + ITENS.find((i) => i.id === id).nome;
+}
+function conquistar(id) {
+  if (save.conquistas[id]) return;
+  const c = CONQUISTAS.find((c) => c.id === id);
+  save.conquistas[id] = true;
+  gravarSave();
+  Som.tocar('conquista');
+  // aviso no canto da tela
+  const el = document.createElement('div');
+  el.className = 'aviso-conquista';
+  const img = document.createElement('img');
+  img.src = Arte.url('trofeu'); img.alt = '';
+  const txt = document.createElement('div');
+  const t = document.createElement('b'); t.textContent = c.nome;
+  const d = document.createElement('span'); d.textContent = 'Liberou: ' + nomeLiberado(c.libera);
+  txt.append(t, d);
+  el.append(img, txt);
+  $('avisos').appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+}
 
 // ---------- atributos ----------
 const NOMES_ATRIB = {
@@ -52,8 +174,16 @@ function atributosIniciais() {
 }
 
 // ---------- armas ----------
-// tipo: 'tiro' (projétil), 'leque' (vários projéteis), 'aura' (dano em volta), 'bomba' (explode)
+// tipo: 'tiro' (projétil), 'leque' (vários projéteis), 'aura' (dano em volta), 'bomba' (explode),
+// 'golpe' (corpo a corpo: acerta todas as pragas dentro de um arco na frente; `arco` em radianos,
+// `empurrao` = força com que arremessa). O alcance do golpe cresce só com metade do atributo Alcance.
 const ARMAS = {
+  enxada:   { nome: 'Enxada',              icone: '⛏️', tipo: 'golpe', dano: 9,  cd: 0.85, alcance: 115, arco: 1.5, preco: 16,
+    classes: ['lamina', 'raiz'], desc: 'Corpo a corpo: golpe em arco que acerta tudo na frente.' },
+  foice:    { nome: 'Foice de Colheita',   icone: '🌾', tipo: 'golpe', dano: 6,  cd: 1.0,  alcance: 120, arco: 2.8, preco: 22,
+    classes: ['lamina', 'grao'], desc: 'Corpo a corpo: varre quase meia-volta em torno de você.' },
+  nabo:     { nome: 'Porrete de Nabo',     icone: '🥔', tipo: 'golpe', dano: 17, cd: 1.5,  alcance: 95,  arco: 1.1, empurrao: 420, preco: 24,
+    classes: ['lamina', 'estouro'], desc: 'Corpo a corpo: pancada forte que arremessa as pragas.' },
   ervilha:  { nome: 'Atirador de Ervilha', icone: '🫛', tipo: 'tiro',  dano: 5,  cd: 0.75, alcance: 330, vel: 620, cor: '#8fd14f', raio: 5, preco: 15,
     classes: ['grao'], desc: 'Dispara ervilhas no inimigo mais próximo.' },
   cenoura:  { nome: 'Lança de Cenoura',    icone: '🥕', tipo: 'tiro',  dano: 9,  cd: 0.95, alcance: 160, vel: 900, cor: '#ff8c2a', raio: 6, preco: 18, perfura: 1,
@@ -77,6 +207,7 @@ const CLASSES_ARMA = {
   tempero:    { nome: 'Tempero',    cor: '#e43b44', atrib: 'dano',      bonus: [5, 10, 15, 20, 25] },
   perfurante: { nome: 'Perfurante', cor: '#73eff7', atrib: 'alcance',   bonus: [20, 40, 60, 80, 100] },
   estouro:    { nome: 'Estouro',    cor: '#ffcd75', atrib: 'critico',   bonus: [4, 8, 12, 16, 20] },
+  lamina:     { nome: 'Lâmina',     cor: '#f4f4f4', atrib: 'rouboVida', bonus: [1, 2, 3, 4, 5] },
 };
 const MIN_CONJUNTO = 2;
 
@@ -97,7 +228,9 @@ function recalcularConjuntos() {
   for (const [classe, qtd] of Object.entries(contarClassesArma())) {
     const b = bonusConjunto(classe, qtd);
     if (b) jogo.conjuntos[CLASSES_ARMA[classe].atrib] = (jogo.conjuntos[CLASSES_ARMA[classe].atrib] || 0) + b;
+    if (qtd >= 4) conquistar('conjunto4');
   }
+  if (jogo.armas.length >= MAX_ARMAS) conquistar('arsenal');
   for (const [k, v] of Object.entries(jogo.conjuntos)) jogo.atrib[k] += v;
 }
 
@@ -112,10 +245,15 @@ const CLASSES = {
   catador:    { nome: 'Catador',    icone: '🧺', arma: 'ervilha', efeito: { coleta: 60, sorte: 15, velAtaque: -10 } },
   pimenteiro: { nome: 'Pimenteiro', icone: '🔥', arma: 'pimenta', efeito: { rouboVida: 4, dano: 10, vidaMax: -3 } },
   artilheiro: { nome: 'Artilheiro', icone: '💣', arma: 'abobora', efeito: { alcance: 60, critico: 8, velAtaque: -12 } },
+  // liberadas por conquista (veja CONQUISTAS). `precos`: muda os preços da feira (−0.10 = 10% mais barata)
+  capinador:  { nome: 'Capinador',  icone: '🥾', arma: 'enxada',  efeito: { rouboVida: 3, armadura: 1, alcance: -30 } },
+  feirante:   { nome: 'Feirante',   icone: '🧾', arma: 'ervilha', efeito: { sorte: 20, vidaMax: 2, dano: -8 }, precos: -0.10 },
 };
 const ARMA_PADRAO = 'ervilha';
 const PRECO_POR_CLASSE_EXTRA = 0.10;
-let classesEscolhidas = []; // ids na ordem em que foram escolhidas; vale para a próxima partida
+// ids na ordem em que foram escolhidas; vale para a próxima partida e fica salvo
+let classesEscolhidas = save.classes.filter((id) => CLASSES[id] && liberado('classe', id));
+let perigoEscolhido = clamp(save.perigo | 0, 0, Math.min(save.perigoMax, PERIGOS.length - 1));
 
 function fmtEfeito(k, v) {
   const nome = NOMES_ATRIB[k], pct = nome.endsWith(' %');
@@ -127,43 +265,103 @@ function somarEfeitos(efeitos) {
   return total;
 }
 function armaInicial(classes = classesEscolhidas) { return classes.length ? CLASSES[classes[0]].arma : ARMA_PADRAO; }
-function acrescimoPreco(classes) { return PRECO_POR_CLASSE_EXTRA * Math.max(0, classes.length - 1); }
-
-function novaArma(id) {
-  return { id, nivel: 1, recarga: rand(0, 0.4), angulo: 0 };
+function acrescimoPreco(classes) {
+  return PRECO_POR_CLASSE_EXTRA * Math.max(0, classes.length - 1)
+    + classes.reduce((s, id) => s + (CLASSES[id].precos || 0), 0);
 }
+
+function novaArma(id, nivel = 1) {
+  return { id, nivel, recarga: rand(0, 0.4), angulo: 0, golpe: 0 };
+}
+
+// ---------- raridade ----------
+// Vale para os itens da feira, as melhorias de nível e o nível das armas oferecidas (I a IV).
+// A chance de sair coisa melhor cresce com a onda e com a Sorte.
+const RARIDADES = [null,
+  { nome: 'Comum',    cor: '#94b0c2' },
+  { nome: 'Incomum',  cor: '#41a6f6' },
+  { nome: 'Raro',     cor: '#c9b0ff' },
+  { nome: 'Lendário', cor: '#ef7d57' },
+];
+const MULT_EFEITO = [0, 1, 1.5, 2.25, 3.5];   // efeito de um item de atributo em cada raridade
+const MULT_PRECO = [0, 1, 1.8, 3, 5];         // preço desse item
+const MULT_NIVEL = [0, 1, 1.5, 2, 3];         // efeito de uma melhoria de nível
+const MULT_PRECO_ARMA = [0, 1, 2, 3.5, 6];    // preço de uma arma de nível I a IV
+function chancesRaridade(onda, sorte) {
+  const f = Math.max(0.2, 1 + sorte / 100);
+  const p4 = Math.min(0.08, Math.max(0, (onda - 8) * 0.008) * f);
+  const p3 = Math.min(0.25, Math.max(0, (onda - 3) * 0.02) * f);
+  const p2 = Math.min(0.6, (0.05 + onda * 0.04) * f);
+  return [0, Math.max(0, 1 - p2 - p3 - p4), p2, p3, p4];
+}
+function sortearRaridade(onda = jogo.onda, sorte = jogo.atrib.sorte) {
+  const p = chancesRaridade(onda, sorte);
+  let r = Math.random();
+  for (let i = 4; i > 1; i--) { if (r < p[i]) return i; r -= p[i]; }
+  return 1;
+}
+// multiplica um efeito sem deixar nenhum valor virar zero
+function escalarEfeito(efeito, mult) {
+  const o = {};
+  for (const [k, v] of Object.entries(efeito)) o[k] = Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * mult));
+  return o;
+}
+function descEfeito(efeito) { return Object.entries(efeito).map(([k, v]) => fmtEfeito(k, v)).join(', '); }
 function danoArma(arma) {
   const base = ARMAS[arma.id].dano * (1 + 0.6 * (arma.nivel - 1));
   return base * (1 + jogo.atrib.dano / 100);
 }
 
 // ---------- itens passivos ----------
+// Itens de atributo: saem em qualquer raridade, que multiplica o efeito (MULT_EFEITO) e o preço (MULT_PRECO).
+// Itens únicos (`unico`): têm uma regra própria (campo `desc`, tratada no código por tem('id')),
+// raridade fixa `r` e só dá para ter um de cada.
 const ITENS = [
-  { id: 'adubo',     nome: 'Adubo Orgânico',   icone: '💩', preco: 14, efeito: { vidaMax: 4 },                   desc: '+4 Vida máx.' },
-  { id: 'regador',   nome: 'Regador',          icone: '🚿', preco: 16, efeito: { regen: 2 },                     desc: '+2 Regeneração' },
-  { id: 'sol',       nome: 'Raio de Sol',      icone: '☀️', preco: 18, efeito: { dano: 12 },                     desc: '+12% Dano' },
-  { id: 'chuva',     nome: 'Chuva de Verão',   icone: '🌧️', preco: 18, efeito: { velAtaque: 12 },                desc: '+12% Vel. ataque' },
-  { id: 'botas',     nome: 'Botas de Lama',    icone: '🥾', preco: 15, efeito: { velocidade: 8 },                desc: '+8% Velocidade' },
-  { id: 'luneta',    nome: 'Luneta do Caseiro',icone: '🔭', preco: 15, efeito: { alcance: 45 },                  desc: '+45 Alcance' },
-  { id: 'espantalho',nome: 'Espantalho',       icone: '🧑‍🌾', preco: 17, efeito: { armadura: 2 },                 desc: '+2 Armadura' },
-  { id: 'joaninha',  nome: 'Joaninha da Sorte',icone: '🐞', preco: 14, efeito: { sorte: 10, critico: 3 },        desc: '+10 Sorte, +3% Crítico' },
-  { id: 'ima',       nome: 'Ímã de Sementes',  icone: '🧲', preco: 12, efeito: { coleta: 50 },                   desc: '+50 Coleta' },
-  { id: 'faca',      nome: 'Faca de Poda',     icone: '🔪', preco: 20, efeito: { critico: 8, dano: 5 },          desc: '+8% Crítico, +5% Dano' },
-  { id: 'cogumelo',  nome: 'Cogumelo Suspeito',icone: '🍄', preco: 22, efeito: { dano: 25, vidaMax: -3 },        desc: '+25% Dano, −3 Vida máx.' },
-  { id: 'minhoca',   nome: 'Minhoca Vampira',  icone: '🪱', preco: 24, efeito: { rouboVida: 4 },                 desc: '+4% Roubo de vida' },
+  { id: 'adubo',     nome: 'Adubo Orgânico',   icone: '💩', preco: 14, efeito: { vidaMax: 4 } },
+  { id: 'regador',   nome: 'Regador',          icone: '🚿', preco: 16, efeito: { regen: 2 } },
+  { id: 'sol',       nome: 'Raio de Sol',      icone: '☀️', preco: 18, efeito: { dano: 12 } },
+  { id: 'chuva',     nome: 'Chuva de Verão',   icone: '🌧️', preco: 18, efeito: { velAtaque: 12 } },
+  { id: 'botas',     nome: 'Botas de Lama',    icone: '🥾', preco: 15, efeito: { velocidade: 8 } },
+  { id: 'luneta',    nome: 'Luneta do Caseiro',icone: '🔭', preco: 15, efeito: { alcance: 45 } },
+  { id: 'espantalho',nome: 'Espantalho',       icone: '🧑‍🌾', preco: 17, efeito: { armadura: 2 } },
+  { id: 'joaninha',  nome: 'Joaninha da Sorte',icone: '🐞', preco: 14, efeito: { sorte: 10, critico: 3 } },
+  { id: 'ima',       nome: 'Ímã de Sementes',  icone: '🧲', preco: 12, efeito: { coleta: 50 } },
+  { id: 'faca',      nome: 'Faca de Poda',     icone: '🔪', preco: 20, efeito: { critico: 8, dano: 5 } },
+  { id: 'cogumelo',  nome: 'Cogumelo Suspeito',icone: '🍄', preco: 22, efeito: { dano: 25, vidaMax: -3 } },
+  { id: 'minhoca',   nome: 'Minhoca Vampira',  icone: '🪱', preco: 24, efeito: { rouboVida: 4 } },
+  // únicos
+  { id: 'tomateiro',   nome: 'Pé de Tomate',      icone: '🍅', preco: 20, r: 2, unico: true, desc: 'Tomatinhos caem 3× mais e curam o dobro.' },
+  { id: 'trevo',       nome: 'Trevo de 4 Folhas', icone: '🍀', preco: 22, r: 2, unico: true, efeito: { sorte: 5 }, desc: 'A primeira troca de cada feira é grátis.' },
+  { id: 'fermento',    nome: 'Fermento',          icone: '🫙', preco: 24, r: 2, unico: true, desc: 'Explosões 35% maiores.' },
+  { id: 'composteira', nome: 'Composteira',       icone: '📦', preco: 26, r: 2, unico: true, desc: 'No fim da onda, rende 10% das sementes guardadas (até 15).' },
+  { id: 'casca',       nome: 'Casca Grossa',      icone: '🌰', preco: 28, r: 3, unico: true, desc: 'Ignora o primeiro golpe de cada onda.' },
+  { id: 'cupom',       nome: 'Cupom da Feira',    icone: '🏷️', preco: 30, r: 3, unico: true, desc: 'Tudo na feira custa 12% menos.' },
+  { id: 'coroa',       nome: 'Coroa de Espinhos', icone: '🌵', preco: 30, r: 3, unico: true, desc: 'Praga que encostar em você leva 10 de dano (cresce com Dano %).' },
+  { id: 'agulha',      nome: 'Agulha de Cacto',   icone: '📍', preco: 34, r: 3, unico: true, desc: 'Todo projétil perfura +1 praga.' },
+  { id: 'molho',       nome: 'Molho Ardido',      icone: '🧴', preco: 38, r: 4, unico: true, desc: 'Críticos causam ×3 em vez de ×2.' },
+  { id: 'minhocario',  nome: 'Minhocário',        icone: '🪱', preco: 40, r: 4, unico: true, desc: '+3% Dano a cada onda vencida.' },
 ];
+const itemPorId = (id) => ITENS.find((i) => i.id === id);
+// o jogador tem o item único?
+function tem(id) { return !!jogo.esp[id]; }
+// efeito e descrição de um item na raridade r (os únicos ignoram r)
+function efeitoItem(item, r) { return item.unico ? (item.efeito || {}) : escalarEfeito(item.efeito, MULT_EFEITO[r]); }
+function descItem(item, r) {
+  const ef = descEfeito(efeitoItem(item, r));
+  return item.unico ? (ef ? ef + '. ' : '') + item.desc : ef;
+}
 
 const MELHORIAS_NIVEL = [
-  { icone: '❤️', efeito: { vidaMax: 3 },      desc: '+3 Vida máx.' },
-  { icone: '💧', efeito: { regen: 2 },        desc: '+2 Regeneração' },
-  { icone: '💪', efeito: { dano: 8 },         desc: '+8% Dano' },
-  { icone: '⚡', efeito: { velAtaque: 8 },    desc: '+8% Vel. ataque' },
-  { icone: '👟', efeito: { velocidade: 5 },   desc: '+5% Velocidade' },
-  { icone: '🎯', efeito: { alcance: 30 },     desc: '+30 Alcance' },
-  { icone: '🛡️', efeito: { armadura: 1 },     desc: '+1 Armadura' },
-  { icone: '💥', efeito: { critico: 5 },      desc: '+5% Crítico' },
-  { icone: '🍀', efeito: { sorte: 8 },        desc: '+8 Sorte' },
-  { icone: '🩸', efeito: { rouboVida: 2 },    desc: '+2% Roubo de vida' },
+  { icone: '❤️', efeito: { vidaMax: 3 } },
+  { icone: '💧', efeito: { regen: 2 } },
+  { icone: '💪', efeito: { dano: 8 } },
+  { icone: '⚡', efeito: { velAtaque: 8 } },
+  { icone: '👟', efeito: { velocidade: 5 } },
+  { icone: '🎯', efeito: { alcance: 30 } },
+  { icone: '🛡️', efeito: { armadura: 1 } },
+  { icone: '💥', efeito: { critico: 5 } },
+  { icone: '🍀', efeito: { sorte: 8 } },
+  { icone: '🩸', efeito: { rouboVida: 2 } },
 ];
 
 // ---------- inimigos (pragas) ----------
@@ -196,7 +394,13 @@ function novoJogo() {
     atrib: atributosIniciais(),
     jogador: { x: MUNDO.w / 2, y: MUNDO.h / 2, vida: 10, invuln: 0, olhar: 1, passo: 0 },
     classes: [...classesEscolhidas],
+    perigo: perigoEscolhido,
+    infinito: false, // passou da Rainha e seguiu jogando
     armas: [novaArma(armaInicial())],
+    esp: {},        // itens únicos que o jogador tem: { id: true }
+    cascaPronta: false,
+    golpes: [],     // arcos dos golpes corpo a corpo (só desenho)
+    abates: 0,
     conjuntos: {},  // bônus dos conjuntos de armas já somados em atrib
     itens: [],
     inimigos: [],
@@ -213,7 +417,11 @@ function novoJogo() {
     timerRegen: 0,
     chefeNasceu: false,
     loja: [],
+    notaLoja: '',
     custoRerolar: 2,
+    trocaGratis: false,
+    opcoesNivel: [],
+    custoRerolarNivel: 1,
     tremor: 0,
   };
   for (const id of jogo.classes) aplicarEfeito(CLASSES[id].efeito);
@@ -222,7 +430,8 @@ function novoJogo() {
 }
 
 function duracaoDaOnda(n) { return ondaInfo(n).dur; }
-function ondaInfo(n) { return ONDAS[Math.min(n, ONDAS.length) - 1]; }
+function ondaInfo(n) { return n <= ONDAS.length ? ONDAS[n - 1] : ondaInfinita(n); }
+function ondaDeRainha(n = jogo.onda) { return ondaInfo(n).especial === 'rainha'; }
 function xpParaNivel(n) { return (n + 3) ** 2; }
 
 // ---------- entrada ----------
@@ -253,10 +462,10 @@ function direcaoEntrada() {
 }
 
 // ---------- telas (HTML) ----------
-const TELAS = ['tela-inicio', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim'];
+const TELAS = ['tela-inicio', 'tela-conquistas', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim'];
 function mostrar(id) { TELAS.forEach((t) => $(t).classList.toggle('oculta', t !== id)); }
 function esconderTelas() { TELAS.forEach((t) => $(t).classList.add('oculta')); }
-function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.musica(true, { intensa: jogo.onda === ONDA_FINAL }); }
+function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.musica(true, { intensa: ondaDeRainha() }); }
 function comecar() { Som.iniciar(); novoJogo(); anunciarOnda(); esconderTelas(); Som.musica(false); Som.musica(true); Som.tocar('inicioOnda'); }
 
 $('btn-jogar').onclick = comecar;
@@ -264,13 +473,35 @@ $('btn-reiniciar').onclick = comecar;
 $('btn-classes').onclick = () => { jogo = null; desenharClasses(); mostrar('tela-inicio'); };
 $('btn-continuar').onclick = continuar;
 $('btn-proxima').onclick = proximaOnda;
+$('btn-infinito').onclick = () => { jogo.infinito = true; entreOndas(); };
+$('btn-conquistas').onclick = () => { desenharConquistas(); mostrar('tela-conquistas'); };
+$('btn-voltar').onclick = () => { desenharClasses(); mostrar('tela-inicio'); };
+$('btn-apagar').onclick = () => {
+  if (!confirm('Apagar conquistas, recordes e níveis de Perigo liberados?')) return;
+  save = saveVazio();
+  gravarSave();
+  classesEscolhidas = [];
+  perigoEscolhido = 0;
+  desenharConquistas();
+};
+function custoTroca() { return jogo.trocaGratis ? 0 : jogo.custoRerolar; }
 $('btn-rerolar').onclick = () => {
-  if (jogo.sementes < jogo.custoRerolar) return Som.tocar('negado');
+  const custo = custoTroca();
+  if (jogo.sementes < custo) return Som.tocar('negado');
   Som.tocar('trocar');
-  jogo.sementes -= jogo.custoRerolar;
-  jogo.custoRerolar += 1 + Math.floor(jogo.onda / 3);
+  jogo.sementes -= custo;
+  if (jogo.trocaGratis) jogo.trocaGratis = false;
+  else jogo.custoRerolar += 1 + Math.floor(jogo.onda / 3);
   gerarLoja();
   desenharLoja();
+};
+$('btn-rerolar-nivel').onclick = () => {
+  if (jogo.sementes < jogo.custoRerolarNivel) return Som.tocar('negado');
+  Som.tocar('trocar');
+  jogo.sementes -= jogo.custoRerolarNivel;
+  jogo.custoRerolarNivel += 1 + Math.floor(jogo.onda / 3);
+  gerarOpcoesNivel();
+  desenharNivel();
 };
 
 function aplicarEfeito(efeito) {
@@ -291,21 +522,50 @@ function fimDaOnda() {
   jogo.avisos = [];
   jogo.tiros = [];
   jogo.tirosInimigos = [];
+  jogo.golpes = [];
+  gravarSave(); // o total de pragas eliminadas
 
-  if (jogo.onda >= ONDA_FINAL) return fim(true);
+  if (jogo.onda === ONDA_FINAL && !jogo.infinito) return fim(true);
+  entreOndas();
+}
 
+// o que acontece entre uma onda e a próxima: itens de fim de onda, melhorias de nível e a feira
+function entreOndas() {
+  jogo.notaLoja = '';
+  if (tem('composteira')) {
+    const juros = Math.min(15, Math.floor(jogo.sementes * 0.1));
+    if (juros > 0) { somarSementes(juros); jogo.notaLoja = `Composteira: +${juros} sementes`; }
+  }
+  if (tem('minhocario')) aplicarEfeito({ dano: 3 });
   jogo.jogador.vida = jogo.atrib.vidaMax;
+  jogo.custoRerolarNivel = 1 + Math.ceil(jogo.onda / 3);
   if (jogo.niveisPendentes > 0) abrirNivel(); else abrirLoja();
+}
+
+function gerarOpcoesNivel() {
+  jogo.opcoesNivel = [...MELHORIAS_NIVEL].sort(() => Math.random() - 0.5).slice(0, 4).map((op) => {
+    const r = sortearRaridade();
+    return { icone: op.icone, r, efeito: escalarEfeito(op.efeito, MULT_NIVEL[r]) };
+  });
 }
 
 function abrirNivel() {
   jogo.estado = 'nivel';
+  gerarOpcoesNivel();
+  desenharNivel();
+  mostrar('tela-nivel');
+}
+
+function desenharNivel() {
   $('niveis-pendentes').textContent = jogo.niveisPendentes > 1 ? `(×${jogo.niveisPendentes})` : '';
-  const opcoes = [...MELHORIAS_NIVEL].sort(() => Math.random() - 0.5).slice(0, 4);
+  $('nivel-sementes').textContent = jogo.sementes;
+  $('custo-rerolar-nivel').textContent = jogo.custoRerolarNivel;
+  $('btn-rerolar-nivel').disabled = jogo.sementes < jogo.custoRerolarNivel;
   const box = $('opcoes-nivel');
   box.innerHTML = '';
-  for (const op of opcoes) {
-    const c = carta(op.icone, op.desc, '', 'Melhoria');
+  for (const op of jogo.opcoesNivel) {
+    const c = carta(op.icone, descEfeito(op.efeito), '', 'Melhoria');
+    pintarRaridade(c, op.r);
     c.classList.add('clicavel');
     c.onclick = () => {
       Som.tocar('clique');
@@ -315,26 +575,44 @@ function abrirNivel() {
     };
     box.appendChild(c);
   }
-  mostrar('tela-nivel');
 }
 
-function precoNaOnda(base) { return Math.round(base * (1 + 0.12 * (jogo.onda - 1)) * (1 + acrescimoPreco(jogo.classes))); }
+function precoNaOnda(base) {
+  return Math.max(1, Math.round(base * (1 + 0.12 * (jogo.onda - 1)) * (1 + acrescimoPreco(jogo.classes)) * (tem('cupom') ? 0.88 : 1)));
+}
 
+// Completa a feira até 4 ofertas. As travadas (e ainda não compradas) ficam onde estão.
+function precoOferta(o) {
+  if (o.tipo === 'arma') return precoNaOnda(ARMAS[o.id].preco * MULT_PRECO_ARMA[o.nivel]);
+  const item = itemPorId(o.id);
+  return precoNaOnda(item.preco * (item.unico ? 1 : MULT_PRECO[o.r]));
+}
+// o preço acompanha a onda e os descontos, inclusive o das ofertas travadas em feiras anteriores
+function reprecificarLoja() { for (const o of jogo.loja) if (!o.comprado) o.preco = precoOferta(o); }
 function gerarLoja() {
-  jogo.loja = [];
-  const jaNaLoja = (id) => jogo.loja.some((o) => o.id === id);
-  while (jogo.loja.length < 4) {
-    const ehArma = Math.random() < 0.45;
-    if (ehArma) {
-      const id = escolher(Object.keys(ARMAS));
-      if (jaNaLoja(id)) continue;
-      // armas melhores aparecem com mais sorte / ondas avançadas
-      const nivel = Math.random() < (jogo.onda * 0.03 + jogo.atrib.sorte / 300) ? 2 : 1;
-      jogo.loja.push({ tipo: 'arma', id, nivel, preco: precoNaOnda(ARMAS[id].preco * nivel), comprado: false });
+  jogo.loja = jogo.loja.filter((o) => o.travado && !o.comprado);
+  reprecificarLoja();
+  const jaNaLoja = (tipo, id) => jogo.loja.some((o) => o.tipo === tipo && o.id === id);
+  const armas = Object.keys(ARMAS).filter((id) => liberado('arma', id));
+  for (let tentativas = 0; jogo.loja.length < 4 && tentativas < 200; tentativas++) {
+    // nas primeiras ondas a feira sempre traz pelo menos uma arma
+    const forcarArma = jogo.onda <= 3 && !jogo.loja.some((o) => o.tipo === 'arma');
+    if (forcarArma || Math.random() < 0.45) {
+      const id = escolher(armas);
+      if (jaNaLoja('arma', id)) continue;
+      const nivel = Math.min(NIVEL_MAX, sortearRaridade());
+      const o = { tipo: 'arma', id, nivel, comprado: false, travado: false };
+      o.preco = precoOferta(o);
+      jogo.loja.push(o);
     } else {
-      const item = escolher(ITENS);
-      if (jaNaLoja(item.id)) continue;
-      jogo.loja.push({ tipo: 'item', id: item.id, preco: precoNaOnda(item.preco), comprado: false });
+      const r = sortearRaridade();
+      // itens de atributo saem em qualquer raridade; os únicos, só na deles, e um de cada
+      const opcoes = ITENS.filter((i) => liberado('item', i.id) && (i.unico ? i.r === r && !tem(i.id) : true));
+      const item = escolher(opcoes);
+      if (jaNaLoja('item', item.id)) continue;
+      const o = { tipo: 'item', id: item.id, r, comprado: false, travado: false };
+      o.preco = precoOferta(o);
+      jogo.loja.push(o);
     }
   }
 }
@@ -342,33 +620,80 @@ function gerarLoja() {
 function abrirLoja() {
   jogo.estado = 'loja';
   jogo.custoRerolar = 1 + Math.ceil(jogo.onda / 2);
+  jogo.trocaGratis = tem('trevo');
   gerarLoja();
   desenharLoja();
   mostrar('tela-loja');
 }
 
-function podeComprarArma(id) {
-  return jogo.armas.length < MAX_ARMAS || jogo.armas.some((a) => a.id === id && a.nivel < 4);
+// Com espaço livre a arma entra; com os espaços cheios, só se puder juntar com uma igual do mesmo nível.
+function armaParaJuntar(id, nivel, fora = null) {
+  return nivel < NIVEL_MAX ? jogo.armas.find((a) => a !== fora && a.id === id && a.nivel === nivel) : undefined;
+}
+function podeComprarArma(of) {
+  return jogo.armas.length < MAX_ARMAS || !!armaParaJuntar(of.id, of.nivel);
 }
 
 function comprar(oferta) {
   if (oferta.comprado || jogo.sementes < oferta.preco) return Som.tocar('negado');
   if (oferta.tipo === 'arma') {
-    if (!podeComprarArma(oferta.id)) return;
-    // se já tem a mesma arma, ela sobe de nível em vez de ocupar outro espaço quando estiver cheio
-    const igual = jogo.armas.find((a) => a.id === oferta.id && a.nivel < 4);
-    if (igual && jogo.armas.length >= MAX_ARMAS) igual.nivel = Math.min(4, igual.nivel + oferta.nivel);
-    else { const a = novaArma(oferta.id); a.nivel = oferta.nivel; jogo.armas.push(a); }
+    if (!podeComprarArma(oferta)) return Som.tocar('negado');
+    if (jogo.armas.length < MAX_ARMAS) jogo.armas.push(novaArma(oferta.id, oferta.nivel));
+    else armaParaJuntar(oferta.id, oferta.nivel).nivel++;
     recalcularConjuntos();
   } else {
-    const item = ITENS.find((i) => i.id === oferta.id);
-    aplicarEfeito(item.efeito);
-    jogo.itens.push(item.id);
+    const item = itemPorId(oferta.id);
+    if (item.unico && tem(item.id)) return Som.tocar('negado');
+    aplicarEfeito(efeitoItem(item, oferta.r));
+    jogo.itens.push({ id: item.id, r: oferta.r });
+    if (item.unico) {
+      jogo.esp[item.id] = true;
+      if (item.id === 'casca') jogo.cascaPronta = true;
+      if (item.id === 'trevo') jogo.trocaGratis = true;
+    }
   }
   jogo.sementes -= oferta.preco;
   oferta.comprado = true;
+  oferta.travado = false;
+  if (oferta.id === 'cupom') reprecificarLoja(); // o desconto já vale para o que está na mesa
   Som.tocar('comprar');
   desenharLoja();
+}
+
+function travar(oferta) {
+  if (oferta.comprado) return;
+  oferta.travado = !oferta.travado;
+  Som.tocar('travar');
+  desenharLoja();
+}
+
+// junta duas armas iguais do mesmo nível numa só, um nível acima (libera um espaço)
+function juntarArma(arma) {
+  const outra = armaParaJuntar(arma.id, arma.nivel, arma);
+  if (!outra) return Som.tocar('negado');
+  jogo.armas.splice(jogo.armas.indexOf(outra), 1);
+  arma.nivel++;
+  recalcularConjuntos();
+  Som.tocar('juntar');
+  desenharLoja();
+}
+
+function valorVenda(arma) { return Math.max(1, Math.round(ARMAS[arma.id].preco * MULT_PRECO_ARMA[arma.nivel] * 0.35)); }
+function venderArma(arma) {
+  if (jogo.armas.length <= 1) return Som.tocar('negado'); // não dá para ficar desarmado
+  somarSementes(valorVenda(arma));
+  jogo.armas.splice(jogo.armas.indexOf(arma), 1);
+  recalcularConjuntos();
+  Som.tocar('vender');
+  desenharLoja();
+}
+
+// borda e rótulo de uma carta na cor da raridade
+function pintarRaridade(c, r) {
+  c.style.borderColor = RARIDADES[r].cor;
+  const t = c.querySelector('.tipo');
+  t.textContent += ' · ' + RARIDADES[r].nome;
+  t.style.color = RARIDADES[r].cor;
 }
 
 function carta(icone, nome, desc, tipo, sprite) {
@@ -414,6 +739,13 @@ function desenharClasses() {
   const box = $('opcoes-classe');
   box.innerHTML = '';
   for (const [id, cl] of Object.entries(CLASSES)) {
+    if (!liberado('classe', id)) { // ainda trancada: mostra o que falta fazer
+      const cq = CONQUISTAS.find((q) => q.libera.tipo === 'classe' && q.libera.id === id);
+      const c = carta('', cl.nome, cq.desc, 'Trancada', 'cadeado');
+      c.classList.add('classe', 'trancada');
+      box.appendChild(c);
+      continue;
+    }
     const ordem = classesEscolhidas.indexOf(id);
     const c = carta(cl.icone, cl.nome, '', ordem >= 0 ? `Classe · ${ordem + 1}ª` : 'Classe');
     c.classList.add('clicavel', 'classe');
@@ -427,6 +759,7 @@ function desenharClasses() {
     c.tabIndex = 0;
     const desc = c.querySelector('.desc');
     desc.appendChild(linhasEfeito(cl.efeito));
+    if (cl.precos) desc.appendChild(linhaPrecos(cl.precos));
     const arma = document.createElement('div');
     arma.className = 'arma-inicial';
     arma.textContent = 'Arma: ' + ARMAS[cl.arma].nome;
@@ -434,6 +767,8 @@ function desenharClasses() {
     const alternar = () => {
       Som.tocar('clique');
       if (ordem >= 0) classesEscolhidas.splice(ordem, 1); else classesEscolhidas.push(id);
+      save.classes = [...classesEscolhidas];
+      gravarSave();
       desenharClasses();
     };
     c.onclick = alternar;
@@ -460,17 +795,119 @@ function desenharClasses() {
   r.appendChild(efeitos);
   const extra = document.createElement('div');
   const acresc = Math.round(acrescimoPreco(classesEscolhidas) * 100);
-  extra.textContent = `Arma inicial: ${ARMAS[armaInicial()].nome}` + (acresc ? ` · Preços da feira +${acresc}%` : '');
+  extra.textContent = `Arma inicial: ${ARMAS[armaInicial()].nome}`
+    + (acresc ? ` · Preços da feira ${acresc > 0 ? '+' : '−'}${Math.abs(acresc)}%` : '');
   r.appendChild(extra);
+  const rec = recordeDe(classesEscolhidas);
+  if (rec) {
+    const l = document.createElement('div');
+    l.className = 'recorde';
+    l.textContent = 'Recorde desta combinação de classes: ' + textoRecorde(rec);
+    r.appendChild(l);
+  }
+  desenharPerigo();
+}
+
+// linha "Feira 10% mais barata" das classes que mexem nos preços
+function linhaPrecos(precos) {
+  const l = document.createElement('div');
+  l.className = precos < 0 ? 'bom' : 'ruim';
+  l.textContent = `Feira ${Math.abs(Math.round(precos * 100))}% mais ${precos < 0 ? 'barata' : 'cara'}`;
+  return l;
+}
+
+// seletor de Perigo da tela inicial: cada nível abre ao vencer o anterior
+function desenharPerigo() {
+  const box = $('opcoes-perigo');
+  box.innerHTML = '';
+  PERIGOS.forEach((_, n) => {
+    const b = document.createElement('button');
+    b.className = 'mini' + (n === perigoEscolhido ? ' escolhido' : '');
+    b.setAttribute('aria-pressed', n === perigoEscolhido);
+    if (n > save.perigoMax) {
+      b.disabled = true;
+      b.title = `Vença no Perigo ${n - 1} para liberar`;
+      const ic = document.createElement('img');
+      ic.src = Arte.url('cadeado'); ic.className = 'ic-botao'; ic.alt = 'trancado';
+      b.append(ic, ` ${n}`);
+    } else b.textContent = n;
+    b.onclick = () => {
+      Som.tocar('clique');
+      perigoEscolhido = n;
+      save.perigo = n;
+      gravarSave();
+      desenharPerigo();
+    };
+    box.appendChild(b);
+  });
+  let txt = descPerigo(perigoEscolhido);
+  if (save.perigoMax < PERIGOS.length - 1) txt += ` Vença no Perigo ${save.perigoMax} para liberar o ${save.perigoMax + 1}.`;
+  $('desc-perigo').textContent = txt;
+}
+
+// ---------- recordes e tela de conquistas ----------
+// O recorde fica por combinação de classes (as mesmas classes, em qualquer ordem).
+function chaveClasses(classes) { return classes.length ? [...classes].sort().join('+') : 'nenhuma'; }
+function recordeDe(classes) { return save.recordes[chaveClasses(classes)]; }
+function textoRecorde(r) {
+  return `onda ${r.onda}` + (r.vitorias ? ` · ${r.vitorias} vitória${r.vitorias > 1 ? 's' : ''} · até o Perigo ${r.perigo}` : '');
+}
+function registrarRecorde(vitoria) {
+  const k = chaveClasses(jogo.classes);
+  const r = save.recordes[k] || (save.recordes[k] = { onda: 0, vitorias: 0, perigo: -1 });
+  r.onda = Math.max(r.onda, jogo.onda);
+  if (vitoria) { r.vitorias++; r.perigo = Math.max(r.perigo, jogo.perigo); }
+  gravarSave();
+}
+
+function desenharConquistas() {
+  const feitas = CONQUISTAS.filter((c) => save.conquistas[c.id]).length;
+  $('resumo-conquistas').textContent = `${feitas} de ${CONQUISTAS.length} conquistas · ${save.pragas} pragas eliminadas · Perigo liberado até ${save.perigoMax}`;
+  const box = $('lista-conquistas');
+  box.innerHTML = '';
+  for (const c of CONQUISTAS) {
+    const feita = !!save.conquistas[c.id];
+    const l = document.createElement('div');
+    l.className = 'conquista' + (feita ? ' feita' : '');
+    const img = document.createElement('img');
+    img.src = Arte.url(feita ? 'trofeu' : 'cadeado'); img.alt = feita ? 'feita' : 'trancada';
+    const txt = document.createElement('div');
+    const nome = document.createElement('b'); nome.textContent = c.nome;
+    const desc = document.createElement('span'); desc.textContent = c.desc;
+    const premio = document.createElement('span'); premio.className = 'premio';
+    premio.textContent = (feita ? 'Liberou: ' : 'Libera: ') + nomeLiberado(c.libera);
+    txt.append(nome, desc, premio);
+    l.append(img, txt);
+    box.appendChild(l);
+  }
+  const rec = $('lista-recordes');
+  rec.innerHTML = '';
+  const chaves = Object.keys(save.recordes).sort((a, b) => save.recordes[b].onda - save.recordes[a].onda);
+  if (!chaves.length) { const s0 = document.createElement('span'); s0.textContent = 'Nenhuma partida ainda.'; rec.appendChild(s0); }
+  for (const k of chaves) {
+    const sp = document.createElement('span');
+    const nomes = k === 'nenhuma' ? 'Sem classe' : k.split('+').map((id) => (CLASSES[id] ? CLASSES[id].nome : id)).join(' + ');
+    sp.textContent = `${nomes}: ${textoRecorde(save.recordes[k])}`;
+    rec.appendChild(sp);
+  }
 }
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV'];
+function botaoMini(texto, titulo, acao) {
+  const b = document.createElement('button');
+  b.className = 'mini';
+  b.textContent = texto;
+  b.title = titulo;
+  b.onclick = acao;
+  return b;
+}
 function desenharLoja() {
   $('loja-onda').textContent = jogo.onda + 1;
   $('loja-previa').textContent = previaOnda(jogo.onda + 1);
+  $('loja-nota').textContent = jogo.notaLoja;
   $('loja-sementes').textContent = jogo.sementes;
-  $('custo-rerolar').textContent = jogo.custoRerolar;
-  $('btn-rerolar').disabled = jogo.sementes < jogo.custoRerolar;
+  $('custo-rerolar').textContent = jogo.trocaGratis ? 'grátis' : jogo.custoRerolar;
+  $('btn-rerolar').disabled = jogo.sementes < custoTroca() || jogo.loja.every((o) => o.travado);
 
   const contagem = contarClassesArma();
   const box = $('itens-loja');
@@ -480,34 +917,76 @@ function desenharLoja() {
     if (of.tipo === 'arma') {
       const a = ARMAS[of.id];
       c = carta(a.icone, `${a.nome} ${ROMANOS[of.nivel]}`, a.desc, 'Arma', 'arma_' + of.id);
+      pintarRaridade(c, of.nivel);
       const tags = document.createElement('div');
       tags.className = 'etiquetas';
       for (const cl of a.classes) tags.appendChild(etiquetaClasse(cl, contagem[cl]));
       c.appendChild(tags);
     } else {
-      const it = ITENS.find((i) => i.id === of.id);
-      c = carta(it.icone, it.nome, it.desc, 'Item', 'item_' + it.id);
+      const it = itemPorId(of.id);
+      c = carta(it.icone, it.nome, descItem(it, of.r), it.unico ? 'Item único' : 'Item', 'item_' + it.id);
+      pintarRaridade(c, of.r);
     }
+    const semEspaco = of.tipo === 'arma' && !podeComprarArma(of);
+    const vaiJuntar = of.tipo === 'arma' && jogo.armas.length >= MAX_ARMAS && !semEspaco;
     const b = document.createElement('button');
     if (of.comprado) b.textContent = 'Comprado';
-    else { const ic = document.createElement('img'); ic.src = Arte.url('semente'); ic.className = 'ic-botao'; b.append(ic, ` ${of.preco}`); }
-    b.disabled = of.comprado || jogo.sementes < of.preco || (of.tipo === 'arma' && !podeComprarArma(of.id));
-    if (of.tipo === 'arma' && !of.comprado && !podeComprarArma(of.id)) b.textContent = 'Sem espaço';
+    else if (semEspaco) b.textContent = 'Sem espaço';
+    else {
+      const ic = document.createElement('img'); ic.src = Arte.url('semente'); ic.className = 'ic-botao'; ic.alt = 'sementes';
+      b.append(ic, ` ${of.preco}` + (vaiJuntar ? ' · junta' : ''));
+    }
+    b.disabled = of.comprado || jogo.sementes < of.preco || semEspaco;
     b.onclick = () => comprar(of);
-    c.appendChild(b);
+    const linha = document.createElement('div');
+    linha.className = 'acoes';
+    linha.appendChild(b);
+    if (!of.comprado) {
+      const t = botaoMini(of.travado ? 'Travada' : 'Travar', 'Guarda esta oferta: ela não sai nas trocas e volta na próxima feira', () => travar(of));
+      t.setAttribute('aria-pressed', of.travado);
+      if (of.travado) t.classList.add('escolhido');
+      linha.appendChild(t);
+    }
+    c.appendChild(linha);
     if (of.comprado) c.classList.add('comprado');
+    if (of.travado) c.classList.add('travada');
     box.appendChild(c);
   }
 
+  // armas do jogador: juntar duas iguais ou vender
   $('qtd-armas').textContent = jogo.armas.length;
   $('lista-armas').innerHTML = '';
   for (const a of jogo.armas) {
     const s = document.createElement('span');
+    s.style.borderLeft = `4px solid ${RARIDADES[a.nivel].cor}`;
     const img = document.createElement('img');
     img.src = Arte.url('arma_' + a.id); img.alt = '';
     s.append(img, ` ${ARMAS[a.id].nome} ${ROMANOS[a.nivel]}`);
     for (const cl of ARMAS[a.id].classes) s.appendChild(etiquetaClasse(cl));
+    if (armaParaJuntar(a.id, a.nivel, a)) {
+      s.appendChild(botaoMini('Juntar', `Junta com outra ${ARMAS[a.id].nome} ${ROMANOS[a.nivel]} e vira nível ${ROMANOS[a.nivel + 1]}`, () => juntarArma(a)));
+    }
+    const v = botaoMini(`Vender +${valorVenda(a)}`, 'Vende a arma e libera o espaço', () => venderArma(a));
+    v.disabled = jogo.armas.length <= 1;
+    s.appendChild(v);
     $('lista-armas').appendChild(s);
+  }
+
+  // itens do jogador, agrupados
+  $('lista-itens').innerHTML = '';
+  if (!jogo.itens.length) { const s = document.createElement('span'); s.textContent = 'Nenhum item'; $('lista-itens').appendChild(s); }
+  const grupos = new Map();
+  for (const it of jogo.itens) { const k = it.id + '|' + it.r; grupos.set(k, (grupos.get(k) || 0) + 1); }
+  for (const [k, qtd] of grupos) {
+    const [id, r] = k.split('|');
+    const item = itemPorId(id);
+    const s = document.createElement('span');
+    s.style.borderLeft = `4px solid ${RARIDADES[r].cor}`;
+    s.title = descItem(item, +r);
+    const url = Arte.url('item_' + id);
+    if (url) { const img = document.createElement('img'); img.src = url; img.alt = ''; s.appendChild(img); }
+    s.append(` ${item.nome}` + (qtd > 1 ? ` ×${qtd}` : ''));
+    $('lista-itens').appendChild(s);
   }
 
   // conjuntos: quantas armas de cada classe, o bônus ativo e o próximo degrau
@@ -550,7 +1029,7 @@ function desenharLoja() {
 function previaOnda(n) {
   const info = ondaInfo(n);
   const partes = [`${info.dur}s`];
-  if (n === ONDA_FINAL) partes.push('a Lagarta-Rainha chega!');
+  if (info.especial === 'rainha') partes.push(n === ONDA_FINAL ? 'a Lagarta-Rainha chega!' : 'a Lagarta-Rainha voltou, mais forte!');
   if (info.novo) partes.push(`nova praga: ${PRAGAS[info.novo].nome}`);
   if (info.especial === 'horda') partes.push('horda de pulgões');
   if (info.especial && info.especial.startsWith('elite:')) partes.push(`elite: ${PRAGAS[info.especial.slice(6)].nome}`);
@@ -564,22 +1043,26 @@ function proximaOnda() {
   jogo.timerSpawn = 1.2;
   jogo.hordas = 0;
   jogo.eliteNasceu = false;
+  jogo.chefeNasceu = false;
+  jogo.cascaPronta = tem('casca');
+  if (jogo.onda >= 10) conquistar('onda10');
+  if (jogo.infinito && jogo.onda >= 20) conquistar('infinito20');
   anunciarOnda();
   jogo.jogador.x = MUNDO.w / 2;
   jogo.jogador.y = MUNDO.h / 2;
   continuar();
-  Som.tocar(jogo.onda === ONDA_FINAL ? 'chefe' : 'inicioOnda');
+  Som.tocar(ondaDeRainha() ? 'chefe' : 'inicioOnda');
 }
 
 function anunciarOnda() {
   const info = ondaInfo(jogo.onda);
   const final = jogo.onda === ONDA_FINAL;
   let sub = '';
-  if (final) sub = 'A RAINHA CHEGOU';
+  if (ondaDeRainha()) sub = final ? 'A RAINHA CHEGOU' : 'A RAINHA VOLTOU';
   else if (info.especial === 'horda') sub = 'CUIDADO: HORDA';
   else if (info.especial && info.especial.startsWith('elite:')) sub = 'CUIDADO: ELITE';
   else if (info.novo) sub = 'NOVA PRAGA: ' + semAcento(PRAGAS[info.novo].nome).toUpperCase();
-  anunciar(final ? 'ONDA FINAL' : `ONDA ${jogo.onda}`, final ? '#ef7d57' : '#ffcd75', sub);
+  anunciar(final ? 'ONDA FINAL' : `ONDA ${jogo.onda}`, ondaDeRainha() ? '#ef7d57' : '#ffcd75', sub);
 }
 // a fonte pixelada não tem maiúsculas acentuadas
 function semAcento(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -588,17 +1071,37 @@ function fim(vitoria) {
   jogo.estado = 'fim';
   Som.musica(false);
   Som.tocar(vitoria ? 'vitoria' : 'derrota');
+  registrarRecorde(vitoria);
+  let novidade = '';
+  if (vitoria) {
+    conquistar('vitoria');
+    if (jogo.perigo >= 1) conquistar('perigo1');
+    if (jogo.perigo >= 3) conquistar('perigo3');
+    const prox = Math.min(PERIGOS.length - 1, jogo.perigo + 1);
+    if (prox > save.perigoMax) { save.perigoMax = prox; novidade = `Perigo ${prox} liberado!`; }
+  }
+  gravarSave();
   $('fim-titulo').textContent = vitoria ? 'A horta está salva!' : 'O brócolis murchou...';
-  $('fim-texto').textContent = vitoria
+  let txt = vitoria
     ? `Você derrotou a Lagarta-Rainha! Nível ${jogo.nivel}, ${jogo.armas.length} armas.`
-    : `Você chegou à onda ${jogo.onda} no nível ${jogo.nivel}.`;
-  if (jogo.classes.length) $('fim-texto').textContent += ' Classes: ' + jogo.classes.map((id) => CLASSES[id].nome).join(' + ') + '.';
+    : `Você chegou à onda ${jogo.onda}${jogo.infinito ? ' do modo infinito' : ''} no nível ${jogo.nivel}.`;
+  if (jogo.perigo) txt += ` Perigo ${jogo.perigo}.`;
+  if (jogo.classes.length) txt += ' Classes: ' + jogo.classes.map((id) => CLASSES[id].nome).join(' + ') + '.';
+  txt += ` ${jogo.abates} pragas eliminadas.`;
+  $('fim-texto').textContent = txt;
+  $('fim-novidade').textContent = novidade;
+  $('btn-infinito').classList.toggle('oculta', !vitoria);
   mostrar('tela-fim');
 }
 
 // ---------- jogabilidade ----------
-function ganharSementes(n) {
+// sementes que entram sem dar XP (venda de arma, Composteira)
+function somarSementes(n) {
   jogo.sementes += n;
+  if (jogo.sementes >= 150) conquistar('poupador');
+}
+function ganharSementes(n) {
+  somarSementes(n);
   jogo.xp += n;
   while (jogo.xp >= xpParaNivel(jogo.nivel)) {
     jogo.xp -= xpParaNivel(jogo.nivel);
@@ -622,6 +1125,7 @@ function particulas(x, y, cor, qtd = 8) {
   }
 }
 
+function perigo() { return PERIGOS[jogo.perigo]; }
 function escalaVida() { return ondaInfo(jogo.onda).vida; }
 function escalaDano() { return 1 + 0.1 * (jogo.onda - 1); }
 
@@ -644,8 +1148,6 @@ function pontoLonge(distMin = 300) {
 
 function anunciar(texto, cor = '#ffcd75', sub = '') { jogo.anuncio = { texto, sub, cor, t: 2.6 }; }
 
-const MAX_PRAGAS = 160; // limite de pragas vivas, para o jogo não pesar
-
 function agendarPraga(id, x, y) {
   const forte = PRAGAS[id].chefe || PRAGAS[id].elite;
   const limite = Math.min(MAX_PRAGAS, ondaInfo(jogo.onda).max);
@@ -657,11 +1159,15 @@ function agendarPraga(id, x, y) {
 
 function criarPraga(id, x, y) {
   const p = PRAGAS[id];
-  const vida = p.vida * (p.chefe ? 1 : p.elite ? Math.sqrt(escalaVida()) : escalaVida());
+  const pg = perigo();
+  // a Rainha não cresce com a onda, a não ser no modo infinito (+60% a cada volta)
+  const porOnda = p.chefe ? 1 + 0.6 * Math.max(0, (jogo.onda - ONDA_FINAL) / 5)
+    : p.elite ? Math.sqrt(escalaVida()) * (pg.elite || 1) : escalaVida();
+  const vida = p.vida * porOnda * pg.vida;
   jogo.inimigos.push({
-    id, x, y, vida, vidaMax: vida, raio: p.raio, vel: p.vel * rand(0.9, 1.1),
-    dano: p.dano * escalaDano(), flash: 0, t: rand(0, 10), timerTiro: rand(1, 2.5),
-    investindo: 0, vx: 0, vy: 0, empurrao: { x: 0, y: 0 },
+    id, x, y, vida, vidaMax: vida, raio: p.raio, vel: p.vel * rand(0.9, 1.1) * pg.vel,
+    dano: p.dano * escalaDano() * pg.dano, flash: 0, t: rand(0, 10), timerTiro: rand(1, 2.5),
+    investindo: 0, vx: 0, vy: 0, empurrao: { x: 0, y: 0 }, espinho: 0,
   });
 }
 
@@ -674,7 +1180,9 @@ function atualizarSpawn(dt) {
   if (esp === 'rainha' && !jogo.chefeNasceu && jogo.tempoOnda > 2) {
     jogo.chefeNasceu = true;
     const y = jogo.jogador.y > MUNDO.h / 2 ? 260 : MUNDO.h - 260;
-    agendarPraga('rainha', MUNDO.w / 2, y);
+    const qtd = jogo.onda === ONDA_FINAL ? (perigo().rainhas || 1) : 1; // no infinito volta uma só
+    jogo.rainhasNaOnda = qtd;
+    for (let k = 0; k < qtd; k++) agendarPraga('rainha', MUNDO.w / 2 + (k - (qtd - 1) / 2) * 420, y);
   }
   if (esp.startsWith('elite:') && !jogo.eliteNasceu && prog > 0.2) {
     jogo.eliteNasceu = true;
@@ -705,7 +1213,7 @@ function atualizarSpawn(dt) {
   // grupos normais, cada vez mais frequentes ao longo da onda
   jogo.timerSpawn -= dt;
   if (jogo.timerSpawn > 0) return;
-  jogo.timerSpawn = info.ritmo * (1.3 - 0.55 * Math.min(1, prog));
+  jogo.timerSpawn = info.ritmo * perigo().ritmo * (1.3 - 0.55 * Math.min(1, prog));
   const qtd = randInt(info.grupo[0], info.grupo[1]);
   const centro = pontoLonge();
   const tipo = sortearPraga(info.mix);
@@ -721,6 +1229,13 @@ function velocidadeJogador() { return 230 * (1 + jogo.atrib.velocidade / 100); }
 function machucarJogador(dano) {
   const j = jogo.jogador;
   if (j.invuln > 0) return;
+  if (jogo.cascaPronta) { // Casca Grossa: o primeiro golpe da onda não conta
+    jogo.cascaPronta = false;
+    j.invuln = 0.6;
+    texto(j.x, j.y - 30, 'CASCA!', '#ffcd75', 16);
+    Som.tocar('acerto');
+    return;
+  }
   // armadura reduz o dano de forma decrescente
   const real = dano * (12 / (12 + Math.max(0, jogo.atrib.armadura)));
   j.vida -= real;
@@ -738,12 +1253,12 @@ function curar(v) {
 
 function ferirPraga(e, dano, fonte) {
   const crit = Math.random() * 100 < jogo.atrib.critico;
-  const d = crit ? dano * 2 : dano;
+  const d = crit ? dano * (tem('molho') ? 3 : 2) : dano;
   e.vida -= d;
   e.flash = 0.1;
   if (fonte) {
     const a = Math.atan2(e.y - fonte.y, e.x - fonte.x);
-    const forca = PRAGAS[e.id].chefe || PRAGAS[e.id].elite ? 0 : 140;
+    const forca = PRAGAS[e.id].chefe || PRAGAS[e.id].elite ? 0 : (fonte.empurrao || 140);
     e.empurrao.x += Math.cos(a) * forca; e.empurrao.y += Math.sin(a) * forca;
   }
   texto(e.x + rand(-8, 8), e.y - e.raio, Math.round(d).toString(), crit ? '#ffd23f' : '#fff', crit ? 17 : 13);
@@ -755,20 +1270,28 @@ function praganMorre(e) {
   const p = PRAGAS[e.id];
   particulas(e.x, e.y, p.cor, p.chefe ? 60 : p.elite ? 35 : 10);
   Som.tocar(p.chefe || p.elite ? 'explosao' : 'morte');
-  if (p.elite) jogo.gotas.push({ x: e.x, y: e.y, cura: 5, puxando: false }); // elite sempre larga um tomate
+  jogo.abates++;
+  save.pragas++; // gravado no fim da onda
+  if (save.pragas >= 500) conquistar('pragas500');
+  if (p.elite) conquistar('elite');
+  const tomates = tem('tomateiro') ? 2 : 1; // Pé de Tomate: cura em dobro
+  if (p.elite) jogo.gotas.push({ x: e.x, y: e.y, cura: 5 * tomates, puxando: false }); // elite sempre larga um tomate
   let qtd = p.sementes;
   if (Math.random() * 100 < jogo.atrib.sorte) qtd++;
   for (let i = 0; i < qtd; i++) {
     jogo.gotas.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), valor: 1, puxando: false });
   }
   // de vez em quando cai um tomatinho que cura
-  if (Math.random() < 0.02 + jogo.atrib.sorte / 2000) jogo.gotas.push({ x: e.x, y: e.y, cura: 3, puxando: false });
-  if (p.chefe) { jogo.tempoOnda = jogo.duracaoOnda; } // matar a rainha encerra o jogo
+  const chanceTomate = (0.02 + jogo.atrib.sorte / 2000) * (tem('tomateiro') ? 3 : 1);
+  if (Math.random() < chanceTomate) jogo.gotas.push({ x: e.x, y: e.y, cura: 3 * tomates, puxando: false });
+  // matar a rainha (todas, se vier mais de uma) encerra a onda
+  if (p.chefe && !jogo.inimigos.some((o) => o !== e && o.vida > 0 && PRAGAS[o.id].chefe)) jogo.tempoOnda = Math.max(jogo.tempoOnda, jogo.duracaoOnda);
 }
 
 function maisProximo(x, y, alcance) {
   let melhor = null, md = alcance * alcance;
   for (const e of jogo.inimigos) {
+    if (e.vida <= 0) continue; // morreu neste quadro e ainda não saiu da lista
     const d = (e.x - x) ** 2 + (e.y - y) ** 2;
     if (d < md) { md = d; melhor = e; }
   }
@@ -782,19 +1305,45 @@ function posicaoArma(i) {
   return { x: jogo.jogador.x + Math.cos(a) * 34, y: jogo.jogador.y + Math.sin(a) * 30 };
 }
 
+// alcance de um golpe corpo a corpo, medido do centro do Brocolator
+function alcanceGolpe(arma) {
+  return Math.max(50, ARMAS[arma.id].alcance + jogo.atrib.alcance * 0.5 + 8 * (arma.nivel - 1));
+}
+
 function atualizarArmas(dt) {
   const fatorVel = 1 + jogo.atrib.velAtaque / 100;
   jogo.armas.forEach((arma, i) => {
     const def = ARMAS[arma.id];
     const pos = posicaoArma(i);
     arma.recarga -= dt * fatorVel;
+    arma.golpe = Math.max(0, (arma.golpe || 0) - dt);
+    if (def.tipo === 'golpe') {
+      const j = jogo.jogador;
+      const r = alcanceGolpe(arma);
+      const alvo = maisProximo(j.x, j.y, r + 25);
+      if (!alvo) return;
+      arma.angulo = Math.atan2(alvo.y - j.y, alvo.x - j.x);
+      if (arma.recarga > 0) return;
+      arma.recarga = def.cd;
+      arma.golpe = 0.16;
+      Som.tocar(arma.id);
+      jogo.golpes.push({ x: j.x, y: j.y, ang: arma.angulo, arco: def.arco, r, vida: 0.16 });
+      const fonte = { x: j.x, y: j.y, empurrao: def.empurrao };
+      for (const e of jogo.inimigos) {
+        if (e.vida <= 0 || dist2(e, j) > (r + e.raio) ** 2) continue;
+        let dif = Math.atan2(e.y - j.y, e.x - j.x) - arma.angulo;
+        dif = Math.atan2(Math.sin(dif), Math.cos(dif)); // traz para −π..π
+        if (Math.abs(dif) <= def.arco / 2) ferirPraga(e, danoArma(arma), fonte);
+      }
+      return;
+    }
     if (def.tipo === 'aura') {
       if (arma.recarga <= 0) {
         arma.recarga = def.cd;
         const r = def.alcance + jogo.atrib.alcance * 0.3 + 10 * (arma.nivel - 1);
         let acertou = false;
         for (const e of jogo.inimigos) {
-          if (dist2(e, jogo.jogador) < (r + e.raio) ** 2) { ferirPraga(e, danoArma(arma), null); acertou = true; }
+          if (e.vida > 0 && dist2(e, jogo.jogador) < (r + e.raio) ** 2) { ferirPraga(e, danoArma(arma), null); acertou = true; }
         }
         if (acertou) Som.tocar('alho');
       }
@@ -814,8 +1363,9 @@ function atualizarArmas(dt) {
       jogo.tiros.push({
         x: pos.x, y: pos.y, vx: Math.cos(ang) * def.vel, vy: Math.sin(ang) * def.vel,
         arma: arma.id, dano: danoArma(arma), raio: def.raio, cor: def.cor, percorrido: 0, alcance: alcance + 30,
-        perfura: (def.perfura || 0) + (def.tipo === 'tiro' && def.perfura ? arma.nivel - 1 : 0),
-        explosao: def.explosao ? def.explosao + 10 * (arma.nivel - 1) : 0, atingidos: new Set(),
+        perfura: (def.perfura || 0) + (def.tipo === 'tiro' && def.perfura ? arma.nivel - 1 : 0)
+          + (tem('agulha') && !def.explosao ? 1 : 0),
+        explosao: def.explosao ? (def.explosao + 10 * (arma.nivel - 1)) * (tem('fermento') ? 1.35 : 1) : 0, atingidos: new Set(),
       });
     }
   });
@@ -825,7 +1375,7 @@ function explodir(x, y, raio, dano) {
   Som.tocar('explosao');
   particulas(x, y, '#ff9d1c', 18);
   jogo.particulas.push({ x, y, vx: 0, vy: 0, vida: 0.25, cor: 'rgba(255,170,40,.35)', anel: raio });
-  for (const e of jogo.inimigos) if ((e.x - x) ** 2 + (e.y - y) ** 2 < (raio + e.raio) ** 2) ferirPraga(e, dano, { x, y });
+  for (const e of jogo.inimigos) if (e.vida > 0 && (e.x - x) ** 2 + (e.y - y) ** 2 < (raio + e.raio) ** 2) ferirPraga(e, dano, { x, y });
 }
 
 function atualizar(dt) {
@@ -910,7 +1460,14 @@ function atualizar(dt) {
     e.x = clamp(e.x, e.raio, MUNDO.w - e.raio);
     e.y = clamp(e.y, e.raio, MUNDO.h - e.raio);
 
-    if (d < e.raio + 18) machucarJogador(e.dano);
+    e.espinho = Math.max(0, e.espinho - dt);
+    if (d < e.raio + 18) {
+      if (tem('coroa') && e.espinho <= 0 && e.vida > 0) { // Coroa de Espinhos: quem encosta se fere
+        e.espinho = 0.5;
+        ferirPraga(e, 10 * (1 + jogo.atrib.dano / 100), j);
+      }
+      machucarJogador(e.dano);
+    }
   }
 
   // separa pragas que se sobrepõem (simples, O(n²) mas n é pequeno)
@@ -984,11 +1541,13 @@ function atualizar(dt) {
   jogo.numeros = jogo.numeros.filter((n) => n.vida > 0);
   for (const p of jogo.particulas) { p.vida -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; }
   jogo.particulas = jogo.particulas.filter((p) => p.vida > 0);
+  for (const g of jogo.golpes) g.vida -= dt;
+  jogo.golpes = jogo.golpes.filter((g) => g.vida > 0);
 
   if (jogo.estado === 'jogando' && jogo.tempoOnda >= jogo.duracaoOnda) {
-    // na última onda só termina quando a rainha morrer
-    const rainhaViva = jogo.inimigos.some((e) => PRAGAS[e.id].chefe);
-    if (!rainhaViva || jogo.onda !== ONDA_FINAL) iniciarColeta();
+    // onda de Rainha só termina quando ela morrer
+    const rainhaViva = jogo.inimigos.some((e) => PRAGAS[e.id].chefe) || jogo.avisos.some((a) => PRAGAS[a.id].chefe);
+    if (!rainhaViva) iniciarColeta();
   }
 }
 
@@ -1003,6 +1562,7 @@ function iniciarColeta() {
   jogo.avisos = [];
   jogo.tiros = [];
   jogo.tirosInimigos = [];
+  jogo.golpes = [];
   for (const g of jogo.gotas) { g.puxando = true; g.atraso = Math.random() * 0.35; }
   Som.tocar('fimOnda');
 }
@@ -1145,11 +1705,27 @@ function desenhar() {
     ordem.push({ y: j.y, f: () => desenharBrocolis(j, t) });
     ordem.sort((a, b) => a.y - b.y).forEach((o) => o.f());
 
-    // armas orbitando
+    // armas orbitando; a que acabou de golpear salta na direção do golpe
     jogo.armas.forEach((a, i) => {
-      const p = posicaoArma(i);
+      let p = posicaoArma(i);
+      if (a.golpe > 0) {
+        const r = alcanceGolpe(a) * 0.7;
+        p = { x: j.x + Math.cos(a.angulo) * r, y: j.y + Math.sin(a.angulo) * r };
+      }
       Arte.sprite(bctx, 'arma_' + a.id, bx(p.x), by(p.y), { espelhar: Math.cos(a.angulo) < 0 });
     });
+
+    // arcos dos golpes corpo a corpo
+    for (const g of jogo.golpes) {
+      const r = g.r / ART, cx = bx(g.x), cy = by(g.y);
+      // o arco se abre do meio para as pontas enquanto dura
+      const aberto = g.arco / 2 * Math.min(1, (0.16 - g.vida) / 0.08 + 0.35);
+      for (let a = -aberto; a <= aberto; a += 1 / r) {
+        const c = Math.cos(g.ang + a), s = Math.sin(g.ang + a);
+        bctx.fillStyle = '#f4f4f4'; bctx.fillRect(Math.round(cx + c * r), Math.round(cy + s * r), 1, 1);
+        bctx.fillStyle = 'rgba(244,244,244,.45)'; bctx.fillRect(Math.round(cx + c * (r - 2)), Math.round(cy + s * (r - 2)), 1, 1);
+      }
+    }
 
     // projéteis
     for (const tr of jogo.tiros) Arte.sprite(bctx, 'tiro_' + tr.arma, bx(tr.x), by(tr.y));
@@ -1226,16 +1802,27 @@ function desenharHUD() {
 
   // onda e cronômetro
   const final = jogo.onda === ONDA_FINAL;
-  textoPixel(final ? 'ONDA FINAL' : `ONDA ${jogo.onda}`, W / 2, m + 4 * u, 4 * u, final ? '#ef7d57' : '#ffcd75', 'center');
+  textoPixel(final ? 'ONDA FINAL' : `ONDA ${jogo.onda}`, W / 2, m + 4 * u, 4 * u, ondaDeRainha() ? '#ef7d57' : '#ffcd75', 'center');
+  if (jogo.perigo || jogo.infinito) {
+    const modo = [jogo.perigo ? `PERIGO ${jogo.perigo}` : '', jogo.infinito ? 'INFINITO' : ''].filter(Boolean).join(' - ');
+    textoPixel(modo, W - m, m + 3 * u, 2.5 * u, '#ef7d57', 'right');
+  }
   const resto = Math.max(0, Math.ceil(jogo.duracaoOnda - jogo.tempoOnda));
-  const rainha = jogo.inimigos.find((e) => PRAGAS[e.id].chefe);
+  const rainhas = jogo.inimigos.filter((e) => PRAGAS[e.id].chefe);
+  const rainha = rainhas[0];
   const grandao = rainha || jogo.inimigos.find((e) => PRAGAS[e.id].elite);
   textoPixel(rainha && resto === 0 ? 'FURIOSA!' : String(resto), W / 2, m + 14 * u, 6 * u, resto <= 5 ? '#e43b44' : '#f4f4f4', 'center');
   if (jogo.estado === 'coletando') {
-    const final2 = jogo.onda === ONDA_FINAL;
+    const final2 = ondaDeRainha();
     textoPixel(final2 ? 'RAINHA DERROTADA!' : 'ONDA COMPLETA!', W / 2, canvas.height * 0.3, 7 * u, '#a7f070', 'center');
   }
-  if (grandao) barraPixel(W / 2 - 90 * u, m + 22 * u, 180 * u, 6 * u, grandao.vida / grandao.vidaMax, '#ef7d57', '#ffcd75', semAcento(PRAGAS[grandao.id].nome).toUpperCase());
+  if (grandao) {
+    // com mais de uma Rainha a barra soma a vida de todas
+    const grupo = rainha ? rainhas : [grandao];
+    const frac = grupo.reduce((t, e) => t + Math.max(0, e.vida), 0) / (grupo[0].vidaMax * (rainha ? Math.max(grupo.length, jogo.rainhasNaOnda || 1) : 1));
+    const nome = semAcento(PRAGAS[grandao.id].nome).toUpperCase() + (rainha && jogo.rainhasNaOnda > 1 ? ` X${rainhas.length}` : '');
+    barraPixel(W / 2 - 90 * u, m + 22 * u, 180 * u, 6 * u, frac, '#ef7d57', '#ffcd75', nome);
+  }
 
   // aviso grande no meio da tela (início de onda, horda, elite)
   const an = jogo.anuncio;
@@ -1260,5 +1847,8 @@ requestAnimationFrame(quadro);
 
 // para testes automatizados
 window.__brocolis = { get jogo() { return jogo; }, novoJogo, atualizar, atualizarColeta, ARMAS, ITENS, PRAGAS,
-  CLASSES, CLASSES_ARMA, comprar, recalcularConjuntos, contarClassesArma, bonusConjunto,
-  get classes() { return classesEscolhidas; }, set classes(v) { classesEscolhidas = [...v]; desenharClasses(); } };
+  CLASSES, CLASSES_ARMA, CONQUISTAS, PERIGOS, comprar, travar, juntarArma, venderArma, gerarLoja, novaArma,
+  recalcularConjuntos, contarClassesArma, bonusConjunto, chancesRaridade, ondaInfo, conquistar, liberado,
+  get save() { return save; },
+  get classes() { return classesEscolhidas; }, set classes(v) { classesEscolhidas = [...v]; desenharClasses(); },
+  get perigo() { return perigoEscolhido; }, set perigo(v) { perigoEscolhido = v; desenharPerigo(); } };

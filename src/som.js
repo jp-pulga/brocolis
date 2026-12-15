@@ -73,6 +73,10 @@ const Som = (() => {
     milho:   () => { for (let i = 0; i < 3; i++) chiado({ dur: 0.04, vol: 0.18, f: v(2200), q: 4, atraso: i * 0.025 }); },
     alho:    () => chiado({ dur: 0.25, vol: 0.05, f: 500, f2: 300, q: 0.7 }),
     abobora: () => tom({ tipo: 'triangle', f: v(260), f2: 140, dur: 0.14, vol: 0.18 }),
+    // corpo a corpo: um "vush" de lâmina; o nabo é uma pancada grave
+    enxada:  () => chiado({ dur: 0.12, vol: 0.2, f: 1800, f2: 500, q: 1.5 }),
+    foice:   () => chiado({ dur: 0.18, vol: 0.18, f: 3500, f2: 900, q: 2 }),
+    nabo:    () => { tom({ tipo: 'sine', f: v(150), f2: 60, dur: 0.16, vol: 0.3 }); chiado({ dur: 0.08, vol: 0.15, f: 700, tipo: 'lowpass' }); },
     explosao: () => { chiado({ dur: 0.45, vol: 0.4, f: 800, f2: 90, tipo: 'lowpass' }); tom({ tipo: 'sine', f: 110, f2: 40, dur: 0.35, vol: 0.4 }); },
 
     acerto:  () => tom({ tipo: 'square', f: v(240), f2: 140, dur: 0.05, vol: 0.05, filtro: { f: 1500 } }),
@@ -88,6 +92,10 @@ const Som = (() => {
     investida: () => chiado({ dur: 0.3, vol: 0.12, f: 400, f2: 2400, q: 6 }),
     comprar: () => { tom({ tipo: 'square', f: 988, dur: 0.07, vol: 0.08, filtro: { f: 4000 } }); tom({ tipo: 'square', f: 1319, dur: 0.18, vol: 0.08, atraso: 0.07, filtro: { f: 4000 } }); },
     trocar:  () => chiado({ dur: 0.18, vol: 0.15, f: 1500, f2: 4000, q: 2 }),
+    travar:  () => tom({ tipo: 'square', f: 520, f2: 380, dur: 0.06, vol: 0.08, filtro: { f: 2000 } }),
+    juntar:  () => [659, 880, 1319].forEach((f, i) => tom({ tipo: 'triangle', f, dur: 0.14, vol: 0.14, atraso: i * 0.05 })),
+    vender:  () => { tom({ tipo: 'square', f: 1319, dur: 0.06, vol: 0.07, filtro: { f: 4000 } }); tom({ tipo: 'square', f: 988, dur: 0.14, vol: 0.07, atraso: 0.06, filtro: { f: 4000 } }); },
+    conquista: () => [784, 988, 1175, 1568].forEach((f, i) => tom({ tipo: 'triangle', f, dur: 0.3, vol: 0.16, atraso: i * 0.09 })),
     clique:  () => tom({ tipo: 'triangle', f: 660, dur: 0.05, vol: 0.12 }),
     negado:  () => tom({ tipo: 'square', f: 150, dur: 0.12, vol: 0.08, filtro: { f: 800 } }),
     inicioOnda: () => [392, 523].forEach((f, i) => tom({ tipo: 'triangle', f, dur: 0.25, vol: 0.18, atraso: i * 0.12 })),
@@ -99,7 +107,7 @@ const Som = (() => {
 
   // intervalo mínimo entre repetições (s) — evita a parede de som com muitas armas
   const INTERVALO = { acerto: 0.035, critico: 0.05, morte: 0.04, coleta: 0.03, ervilha: 0.05, milho: 0.08, pimenta: 0.07,
-    cenoura: 0.05, abobora: 0.08, explosao: 0.08, aviso: 0.12, tiroInimigo: 0.08, alho: 0.4, investida: 0.15 };
+    cenoura: 0.05, abobora: 0.08, enxada: 0.06, foice: 0.08, nabo: 0.08, explosao: 0.08, aviso: 0.12, tiroInimigo: 0.08, alho: 0.4, investida: 0.15 };
 
   function tocar(nome, arg) {
     if (!ac || mudo || !EFEITOS[nome]) return;
