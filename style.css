@@ -1,0 +1,82 @@
+/* Brócolis da Horta — interface em pixel art (paleta Sweetie 16) */
+:root {
+  --contorno: #1a1c2c;
+  --painel: #333c57;
+  --painel-escuro: #29366f;
+  --carta: #1a1c2c;
+  --texto: #f4f4f4;
+  --texto-suave: #94b0c2;
+  --verde: #38b764;
+  --verde-claro: #a7f070;
+  --amarelo: #ffcd75;
+  --laranja: #ef7d57;
+  --vermelho: #e43b44;
+  --titulo: "Press Start 2P", monospace;
+  --corpo: "VT323", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--contorno); color: var(--texto); font-family: var(--corpo); font-size: 22px; line-height: 1.1; }
+canvas#jogo { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+img, #logo-heroi { image-rendering: pixelated; }
+
+.tela { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(26, 28, 44, .55); z-index: 10; padding: 16px; }
+.oculta { display: none; }
+
+/* painel com borda "em degraus" de pixel */
+.painel {
+  background: var(--painel); padding: 24px 28px; max-width: 680px; width: 100%; text-align: center;
+  border: 4px solid var(--contorno);
+  box-shadow: inset 4px 4px 0 #566c86, inset -4px -4px 0 var(--painel-escuro), 8px 8px 0 rgba(0,0,0,.45);
+}
+.painel.largo { max-width: 1000px; max-height: 94vh; overflow: auto; }
+
+h1, h2, h3, button, .tipo, .nome, .sementes { font-family: var(--titulo); font-weight: normal; }
+h1 { margin: 8px 0 14px; font-size: 30px; line-height: 1.35; color: var(--verde-claro);
+  text-shadow: 4px 4px 0 var(--contorno); }
+h2 { margin: 0 0 14px; font-size: 18px; line-height: 1.5; color: var(--amarelo); text-shadow: 3px 3px 0 var(--contorno); }
+h3 { margin: 14px 0 8px; font-size: 11px; color: var(--verde-claro); text-align: left; }
+p { margin: 8px 0; }
+.dica { color: var(--texto-suave); font-size: 20px; }
+.dica b { color: var(--amarelo); font-weight: normal; }
+#logo-heroi { width: 96px; height: 96px; animation: pula .6s steps(2) infinite; }
+@keyframes pula { 50% { transform: translateY(-6px); } }
+
+button {
+  font-size: 12px; cursor: pointer; padding: 12px 16px; color: var(--texto);
+  background: #566c86; border: 4px solid var(--contorno);
+  box-shadow: inset -4px -4px 0 #333c57, inset 4px 4px 0 #94b0c2;
+}
+button:hover:not(:disabled) { filter: brightness(1.15); }
+button:active:not(:disabled) { box-shadow: inset 4px 4px 0 #333c57; transform: translateY(2px); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primario, #btn-jogar { background: var(--verde); color: var(--contorno);
+  box-shadow: inset -4px -4px 0 #257179, inset 4px 4px 0 var(--verde-claro); }
+#btn-jogar { font-size: 16px; padding: 16px 28px; margin-top: 8px; }
+
+.cartas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+.carta {
+  background: var(--carta); border: 4px solid #566c86; padding: 12px; width: 206px;
+  display: flex; flex-direction: column; gap: 8px; text-align: left;
+}
+.carta .icone { font-size: 36px; height: 56px; display: flex; align-items: center; }
+.carta .icone img { height: 48px; width: auto; }
+.carta .nome { font-size: 11px; line-height: 1.5; color: var(--amarelo); }
+.carta .desc { font-size: 20px; color: var(--texto-suave); flex: 1; }
+.carta .tipo { font-size: 8px; color: var(--verde); letter-spacing: .05em; }
+.carta.comprado { opacity: .35; }
+.carta.clicavel { cursor: pointer; }
+.carta.clicavel:hover { border-color: var(--verde-claro); transform: translateY(-3px); }
+
+.topo-loja, .rodape-loja { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.topo-loja h2 { margin: 0; text-align: left; }
+.sementes { font-size: 16px; color: var(--amarelo); display: flex; align-items: center; gap: 8px; }
+.sementes img { height: 24px; }
+.colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 640px) { .colunas { grid-template-columns: 1fr; } }
+.lista { display: flex; flex-wrap: wrap; gap: 6px; font-size: 19px; text-align: left; }
+.lista span { background: var(--carta); padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; }
+.lista img { height: 18px; }
+.ic-botao { height: 14px; vertical-align: -2px; }
+.previa { margin: 6px 0 0; text-align: left; color: var(--laranja); font-size: 21px; }
