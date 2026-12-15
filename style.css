@@ -40,7 +40,7 @@ h3 { margin: 14px 0 8px; font-size: 11px; color: var(--verde-claro); text-align:
 p { margin: 8px 0; }
 .dica { color: var(--texto-suave); font-size: 20px; }
 .dica b { color: var(--amarelo); font-weight: normal; }
-#logo-heroi { width: 96px; height: 96px; animation: pula .6s steps(2) infinite; }
+#logo-heroi { width: 128px; height: 112px; animation: pula .6s steps(2) infinite; }
 @keyframes pula { 50% { transform: translateY(-6px); } }
 
 button {
@@ -80,3 +80,29 @@ button.primario, #btn-jogar { background: var(--verde); color: var(--contorno);
 .lista img { height: 18px; }
 .ic-botao { height: 14px; vertical-align: -2px; }
 .previa { margin: 6px 0 0; text-align: left; color: var(--laranja); font-size: 21px; }
+
+/* classes do Brocolator (tela inicial) e classes das armas (conjuntos) */
+h3.centro { text-align: center; margin-top: 18px; }
+.carta.classe { width: 168px; padding: 10px; gap: 6px; }
+.carta.classe .icone { height: 84px; justify-content: center; }
+.carta.classe .icone img { height: 84px; }
+.lista img.retrato { height: 28px; }
+.carta.classe .desc { font-size: 19px; }
+.carta.classe.escolhida { border-color: var(--verde-claro); background: #20324a; }
+.carta.classe.escolhida .tipo { color: var(--verde-claro); }
+.carta.classe:focus-visible { outline: 4px solid var(--amarelo); outline-offset: 2px; }
+.bom { color: var(--verde-claro); }
+.ruim { color: var(--laranja); }
+.arma-inicial { color: var(--texto-suave); margin-top: 4px; }
+.resumo { background: var(--carta); padding: 10px 14px; margin: 0 0 14px; font-size: 20px; }
+.resumo-titulo { font-family: var(--titulo); font-size: 11px; line-height: 1.6; color: var(--amarelo); margin-bottom: 6px; }
+.resumo-efeitos { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: center; margin-bottom: 4px; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
+.etiqueta { font-size: 17px; line-height: 1; padding: 2px 6px; color: var(--cor); border: 2px solid var(--cor); background: var(--contorno); white-space: nowrap; }
+.lista .etiqueta { padding: 1px 5px; }
+.lista .conjunto { color: var(--texto-suave); }
+.lista .conjunto.ativo { color: var(--texto); }
+/* o resumo e o botão Jogar ficam à vista mesmo quando a lista de classes rola */
+.rodape-inicio { position: sticky; bottom: -24px; background: var(--painel); padding: 10px 0 24px; margin-bottom: -24px; }
+.rodape-inicio .resumo { margin-bottom: 10px; }
+.rodape-inicio #btn-jogar { margin-top: 0; }

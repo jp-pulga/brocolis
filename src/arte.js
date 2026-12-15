@@ -241,6 +241,78 @@ const Arte = (() => {
     item_minhoca: ['........', '.kkk....', 'knnnk.kk', 'kn.knknk', 'kn..knnk', '.k...kk.'],
   };
 
+  // ---------- acessórios das classes do Brocolator ----------
+  // Cada classe tem a sua peça, num lugar diferente do corpo, para poderem ser combinadas.
+  // x, y: posição em relação ao canto do sprite do brócolis · atras: desenhada antes dele
+  const ACESSORIOS = {
+    semeador: { x: -6, y: -1, atras: true, linhas: [ // girassol
+      '..kkk..',
+      '.kyyyk.',
+      'kyyTyyk',
+      'kyTtTyk',
+      'kyyTyyk',
+      '.kyyyk.',
+      '..kGk..',
+      '..kGk..',
+      '.kGGk..',
+      'kGkGk..',
+      '.k.Gk..',
+      '..kGkk.',
+      '..kGGGk',
+      '..kGkk.',
+      '..kGk..',
+      '..kkk..',
+    ] },
+    catador: { x: -1, y: 9, atras: true, linhas: [ // cesto nas costas
+      '.kyyk.',
+      'kkkkkk',
+      'kTtTtk',
+      'ktTtTk',
+      'kTtTtk',
+      '.kkkk.',
+    ] },
+    pimenteiro: { x: 2, y: 9, linhas: [ // lenço vermelho
+      '.krrrrrrrrk',
+      'kror.......',
+      'krk........',
+      '.k.........',
+    ] },
+    artilheiro: { x: 1, y: 6, linhas: [ // óculos de proteção
+      '..kkkkkSkkkkk.',
+      'SSkcCwkSkcCwkS',
+      '..kkkkk.kkkkk.',
+    ] },
+    guardiao: { x: 9, y: 9, linhas: [ // escudo
+      'kkkkkk',
+      'kswssk',
+      'ksbbSk',
+      'ksbbSk',
+      'ksssSk',
+      '.ksSk.',
+      '..kk..',
+    ] },
+    ceifador: { x: 16, y: -3, linhas: [ // foice
+      '.kkkkk.',
+      'kwssssk',
+      'ktkkksk',
+      'ktk.ksk',
+      'ktk..k.',
+      'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....',
+      'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....',
+      '.k.....',
+    ] },
+    jardineiro: { x: -1, y: -3, linhas: [ // chapéu de palha
+      '......kkkkkk......',
+      '.....kyyyyyyk.....',
+      '.....krrrrrrk.....',
+      '.kkkkyyyyyyyykkkk.',
+      'kyyTyyyyTyyyyTyyyk',
+      '.kkkkkkkkkkkkkkkk.',
+    ] },
+  };
+  // tela do herói: maior que o brócolis, com ele no centro, para caber o que passa da silhueta
+  const HEROI = { w: 32, h: 28, ox: 8, oy: 6 };
+
   // a rainha é a lagarta recolorida (laranja e vermelha)
   for (const q of [0, 1]) SPR['rainha_' + q] = SPR['lagarta_' + q].map((l) => l.replace(/Y/g, 'r').replace(/y/g, 'Y'));
   // elites: lesma vermelha e besouro blindado (carmim com brilho rosa)
@@ -267,6 +339,53 @@ const Arte = (() => {
     }
     cache.set(chave, c);
     return c;
+  }
+
+  function pintar(x, linhas, ox, oy) {
+    linhas.forEach((linha, j) => {
+      for (let i = 0; i < linha.length; i++) {
+        if (linha[i] === '.') continue;
+        x.fillStyle = PAL[linha[i]];
+        x.fillRect(ox + i, oy + j, 1, 1);
+      }
+    });
+  }
+
+  // o brócolis vestido com os acessórios das classes (canvas com cache; quadro 0 ou 1)
+  const herois = new Map();
+  function heroi(classes = [], quadro = 0) {
+    const ids = Object.keys(ACESSORIOS).filter((id) => classes.includes(id));
+    const chave = ids.join('+') + '|' + quadro;
+    if (herois.has(chave)) return herois.get(chave);
+    const c = document.createElement('canvas');
+    c.width = HEROI.w; c.height = HEROI.h;
+    const x = c.getContext('2d');
+    // no quadro 1 o corpo desce 1 pixel, e os acessórios descem junto
+    const camada = (atras) => ids.filter((id) => !!ACESSORIOS[id].atras === atras).forEach((id) => {
+      const a = ACESSORIOS[id];
+      pintar(x, a.linhas, HEROI.ox + a.x, HEROI.oy + a.y + quadro);
+    });
+    camada(true);
+    pintar(x, SPR['brocolis_' + quadro], HEROI.ox, HEROI.oy);
+    camada(false);
+    herois.set(chave, c);
+    return c;
+  }
+  function desenharHeroi(ctx, classes, quadro, x, y, espelhar = false) {
+    const img = heroi(classes, quadro);
+    const px = Math.round(x - img.width / 2), py = Math.round(y - img.height / 2);
+    if (!espelhar) return ctx.drawImage(img, px, py);
+    ctx.save();
+    ctx.translate(px + img.width, py);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+  const urlsHeroi = new Map();
+  function urlHeroi(classes) {
+    const chave = [...classes].sort().join('+');
+    if (!urlsHeroi.has(chave)) urlsHeroi.set(chave, heroi(classes, 0).toDataURL());
+    return urlsHeroi.get(chave);
   }
 
   // desenha um sprite centrado em (x, y), já em pixels da tela baixa
@@ -358,5 +477,5 @@ const Arte = (() => {
     return c;
   }
 
-  return { PAL, SPR, sprite, url, circuloCheio, anel, sombra, chao, feito };
+  return { PAL, SPR, sprite, url, circuloCheio, anel, sombra, chao, feito, heroi, desenharHeroi, urlHeroi };
 })();
