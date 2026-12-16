@@ -32,7 +32,28 @@
       <div id="opcoes-classe" class="cartas"></div>
       <div class="rodape-inicio">
         <div id="resumo-classes" class="resumo"></div>
+        <div class="linha-perigo">
+          <span class="rotulo">Perigo</span>
+          <div id="opcoes-perigo" class="perigos"></div>
+          <span id="desc-perigo" class="dica"></span>
+        </div>
         <button id="btn-jogar">Jogar</button>
+        <button id="btn-conquistas">Conquistas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conquistas e recordes -->
+  <div id="tela-conquistas" class="tela oculta">
+    <div class="painel largo">
+      <h2>Conquistas e recordes</h2>
+      <p id="resumo-conquistas" class="dica"></p>
+      <div id="lista-conquistas" class="conquistas"></div>
+      <h3>Recordes por classe</h3>
+      <div id="lista-recordes" class="lista"></div>
+      <div class="rodape-loja">
+        <button id="btn-apagar">Apagar progresso</button>
+        <button id="btn-voltar" class="primario">Voltar</button>
       </div>
     </div>
   </div>
@@ -43,6 +64,10 @@
       <h2>Subiu de nível! <span id="niveis-pendentes"></span></h2>
       <p>Escolha uma melhoria:</p>
       <div id="opcoes-nivel" class="cartas"></div>
+      <div class="rodape-loja">
+        <button id="btn-rerolar-nivel">Trocar opções · <span id="custo-rerolar-nivel"></span></button>
+        <div class="sementes"><img class="ic-semente" alt="sementes"><span id="nivel-sementes"></span></div>
+      </div>
     </div>
   </div>
 
@@ -51,7 +76,7 @@
     <div class="painel largo">
       <div class="topo-loja">
         <div><h2>Feira da Horta · próxima: onda <span id="loja-onda"></span></h2>
-        <p class="previa" id="loja-previa"></p></div>
+        <p class="previa" id="loja-previa"></p><p class="nota" id="loja-nota"></p></div>
         <div class="sementes"><img class="ic-semente" alt=""><span id="loja-sementes"></span></div>
       </div>
       <div id="itens-loja" class="cartas"></div>
@@ -61,6 +86,7 @@
       </div>
       <div class="colunas">
         <div><h3>Armas (<span id="qtd-armas"></span>/6)</h3><div id="lista-armas" class="lista"></div></div>
+        <div><h3>Itens</h3><div id="lista-itens" class="lista"></div></div>
         <div><h3>Atributos</h3><div id="lista-atributos" class="lista"></div></div>
         <div><h3>Conjuntos de armas</h3><div id="lista-conjuntos" class="lista"></div></div>
         <div><h3>Classes</h3><div id="lista-classes" class="lista"></div></div>
@@ -81,10 +107,14 @@
     <div class="painel">
       <h2 id="fim-titulo"></h2>
       <p id="fim-texto"></p>
+      <p id="fim-novidade" class="novidade"></p>
+      <button id="btn-infinito" class="primario oculta">Seguir no modo infinito</button>
       <button id="btn-reiniciar" class="primario">Jogar de novo</button>
       <button id="btn-classes">Trocar classes</button>
     </div>
   </div>
+
+  <div id="avisos" aria-live="polite"></div>
 
   <script src="src/arte.js"></script>
   <script src="src/som.js"></script>
