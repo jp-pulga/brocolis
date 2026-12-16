@@ -167,6 +167,17 @@ Aumentar o nível de uma arma melhora seu dano sem aumentar a quantidade de peç
 | Estouro | Martelo de Coco, Canhão de Melancia, Lançador de Tomate, Batata Explosiva, Porrete de Nabo, Pipoqueira, Abóbora Explosiva | +4 / 8 / 12 / 16 / 20 Crítico % |
 | Lâmina | Machado de Madeira, Garfo de Jardim, Chicote de Cipó, Tesoura de Poda, Planta Carnívora, Flor Orbital, Enxada, Foice de Colheita, Porrete de Nabo | +1 / 2 / 3 / 4 / 5 Roubo de vida % |
 
+## Debug
+
+Abra com `?debug` na URL (ex.: `index.html?debug`). Sem o parâmetro, nada disso existe.
+
+- **F3** mostra ou esconde o painel de status: FPS e tempo de quadro, partida, spawn (horda/elite, próximo grupo, pragas vivas e limite),
+  entidades, recarga das armas, jogador e poderes da classe, e os últimos eventos.
+- **F4** liga as camadas no mundo: hitboxes, alcance das armas, auras, vida e nome das pragas e spawns agendados (cada uma tem uma caixa no painel).
+- **P** congela a lógica, **N** avança um quadro e **V** alterna a velocidade entre 1x, 2x e 0,5x.
+
+As escolhas ficam salvas no navegador (chave `brocolator-debug`). O código fica em `src/debug.js`.
+
 ## Código
 
 Canvas 2D, sem dependências nem build:
