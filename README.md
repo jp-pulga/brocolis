@@ -1,4 +1,4 @@
-# 🥦 Brocolator
+# <img src="brocolator.svg" width="28" alt=""> Brocolator
 
 Jogo de arena por ondas: o Brocolator, um brócolis guerreiro, enfrenta as pragas da horta. As armas atiram sozinhas;
 você só se move, coleta sementes (XP + dinheiro) e monta o seu personagem entre as ondas.

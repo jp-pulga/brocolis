@@ -178,23 +178,23 @@ function atributosIniciais() {
 // 'golpe' (corpo a corpo: acerta todas as pragas dentro de um arco na frente; `arco` em radianos,
 // `empurrao` = força com que arremessa). O alcance do golpe cresce só com metade do atributo Alcance.
 const ARMAS = {
-  enxada:   { nome: 'Enxada',              icone: '⛏️', tipo: 'golpe', dano: 9,  cd: 0.85, alcance: 115, arco: 1.5, preco: 16,
+  enxada:   { nome: 'Enxada',              tipo: 'golpe', dano: 9,  cd: 0.85, alcance: 115, arco: 1.5, preco: 16,
     classes: ['lamina', 'raiz'], desc: 'Corpo a corpo: golpe em arco que acerta tudo na frente.' },
-  foice:    { nome: 'Foice de Colheita',   icone: '🌾', tipo: 'golpe', dano: 6,  cd: 1.0,  alcance: 120, arco: 2.8, preco: 22,
+  foice:    { nome: 'Foice de Colheita',   tipo: 'golpe', dano: 6,  cd: 1.0,  alcance: 120, arco: 2.8, preco: 22,
     classes: ['lamina', 'grao'], desc: 'Corpo a corpo: varre quase meia-volta em torno de você.' },
-  nabo:     { nome: 'Porrete de Nabo',     icone: '🥔', tipo: 'golpe', dano: 17, cd: 1.5,  alcance: 95,  arco: 1.1, empurrao: 420, preco: 24,
+  nabo:     { nome: 'Porrete de Nabo',     tipo: 'golpe', dano: 17, cd: 1.5,  alcance: 95,  arco: 1.1, empurrao: 420, preco: 24,
     classes: ['lamina', 'estouro'], desc: 'Corpo a corpo: pancada forte que arremessa as pragas.' },
-  ervilha:  { nome: 'Atirador de Ervilha', icone: '🫛', tipo: 'tiro',  dano: 5,  cd: 0.75, alcance: 330, vel: 620, cor: '#8fd14f', raio: 5, preco: 15,
+  ervilha:  { nome: 'Atirador de Ervilha', tipo: 'tiro',  dano: 5,  cd: 0.75, alcance: 330, vel: 620, cor: '#8fd14f', raio: 5, preco: 15,
     classes: ['grao'], desc: 'Dispara ervilhas no inimigo mais próximo.' },
-  cenoura:  { nome: 'Lança de Cenoura',    icone: '🥕', tipo: 'tiro',  dano: 9,  cd: 0.95, alcance: 160, vel: 900, cor: '#ff8c2a', raio: 6, preco: 18, perfura: 1,
+  cenoura:  { nome: 'Lança de Cenoura',    tipo: 'tiro',  dano: 9,  cd: 0.95, alcance: 160, vel: 900, cor: '#ff8c2a', raio: 6, preco: 18, perfura: 1,
     classes: ['raiz', 'perfurante'], desc: 'Estocada curta e forte. Perfura 1 inimigo.' },
-  pimenta:  { nome: 'Pimenta Ardida',      icone: '🌶️', tipo: 'tiro',  dano: 6,  cd: 1.15, alcance: 300, vel: 520, cor: '#e8322a', raio: 7, preco: 22, perfura: 3,
+  pimenta:  { nome: 'Pimenta Ardida',      tipo: 'tiro',  dano: 6,  cd: 1.15, alcance: 300, vel: 520, cor: '#e8322a', raio: 7, preco: 22, perfura: 3,
     classes: ['tempero', 'perfurante'], desc: 'Atravessa até 3 inimigos.' },
-  milho:    { nome: 'Pipoqueira',          icone: '🌽', tipo: 'leque', dano: 3,  cd: 1.2,  alcance: 260, vel: 560, cor: '#ffe066', raio: 4, preco: 20, qtd: 4, abertura: 0.6,
+  milho:    { nome: 'Pipoqueira',          tipo: 'leque', dano: 3,  cd: 1.2,  alcance: 260, vel: 560, cor: '#ffe066', raio: 4, preco: 20, qtd: 4, abertura: 0.6,
     classes: ['grao', 'estouro'], desc: 'Leque de 4 pipocas. Ótima de perto.' },
-  alho:     { nome: 'Bafo de Alho',        icone: '🧄', tipo: 'aura',  dano: 3,  cd: 0.5,  alcance: 85,  cor: 'rgba(240,240,210,.18)', preco: 20,
+  alho:     { nome: 'Bafo de Alho',        tipo: 'aura',  dano: 3,  cd: 0.5,  alcance: 85,  cor: 'rgba(240,240,210,.18)', preco: 20,
     classes: ['raiz', 'tempero'], desc: 'Fere tudo que chegar perto.' },
-  abobora:  { nome: 'Abóbora Explosiva',   icone: '🎃', tipo: 'bomba', dano: 12, cd: 1.9,  alcance: 340, vel: 380, cor: '#ff9d1c', raio: 9, preco: 28, explosao: 70,
+  abobora:  { nome: 'Abóbora Explosiva',   tipo: 'bomba', dano: 12, cd: 1.9,  alcance: 340, vel: 380, cor: '#ff9d1c', raio: 9, preco: 28, explosao: 70,
     classes: ['estouro'], desc: 'Explode e fere em área.' },
 };
 
@@ -238,18 +238,18 @@ function recalcularConjuntos() {
 // O jogador combina quantas quiser na tela inicial: os efeitos somam, a arma inicial é a da
 // primeira classe escolhida e cada classe além da primeira encarece a feira.
 const CLASSES = {
-  jardineiro: { nome: 'Jardineiro', icone: '🌱', arma: 'ervilha', efeito: { vidaMax: 4, regen: 2, dano: -10 } },
-  ceifador:   { nome: 'Ceifador',   icone: '🌾', arma: 'cenoura', efeito: { dano: 20, critico: 5, vidaMax: -4 } },
-  semeador:   { nome: 'Semeador',   icone: '🌻', arma: 'milho',   efeito: { velAtaque: 20, alcance: -40 } },
-  guardiao:   { nome: 'Guardião',   icone: '🛡️', arma: 'alho',    efeito: { armadura: 3, vidaMax: 3, velocidade: -10 } },
-  catador:    { nome: 'Catador',    icone: '🧺', arma: 'ervilha', efeito: { coleta: 60, sorte: 15, velAtaque: -10 } },
-  pimenteiro: { nome: 'Pimenteiro', icone: '🔥', arma: 'pimenta', efeito: { rouboVida: 4, dano: 10, vidaMax: -3 } },
-  artilheiro: { nome: 'Artilheiro', icone: '💣', arma: 'abobora', efeito: { alcance: 60, critico: 8, velAtaque: -12 } },
+  jardineiro: { nome: 'Jardineiro', arma: 'ervilha', efeito: { vidaMax: 4, regen: 2, dano: -10 } },
+  ceifador:   { nome: 'Ceifador',   arma: 'cenoura', efeito: { dano: 20, critico: 5, vidaMax: -4 } },
+  semeador:   { nome: 'Semeador',   arma: 'milho',   efeito: { velAtaque: 20, alcance: -40 } },
+  guardiao:   { nome: 'Guardião',   arma: 'alho',    efeito: { armadura: 3, vidaMax: 3, velocidade: -10 } },
+  catador:    { nome: 'Catador',    arma: 'ervilha', efeito: { coleta: 60, sorte: 15, velAtaque: -10 } },
+  pimenteiro: { nome: 'Pimenteiro', arma: 'pimenta', efeito: { rouboVida: 4, dano: 10, vidaMax: -3 } },
+  artilheiro: { nome: 'Artilheiro', arma: 'abobora', efeito: { alcance: 60, critico: 8, velAtaque: -12 } },
   // `item`: estrutura com que a classe começa (veja ITENS)
-  inventor:   { nome: 'Inventor',   icone: '🔧', arma: 'ervilha', efeito: { engenho: 30, dano: -15 }, item: 'girassol' },
+  inventor:   { nome: 'Inventor',   arma: 'ervilha', efeito: { engenho: 30, dano: -15 }, item: 'girassol' },
   // liberadas por conquista (veja CONQUISTAS). `precos`: muda os preços da feira (−0.10 = 10% mais barata)
-  capinador:  { nome: 'Capinador',  icone: '🥾', arma: 'enxada',  efeito: { rouboVida: 3, armadura: 1, alcance: -30 } },
-  feirante:   { nome: 'Feirante',   icone: '🧾', arma: 'ervilha', efeito: { sorte: 20, vidaMax: 2, dano: -8 }, precos: -0.10 },
+  capinador:  { nome: 'Capinador',  arma: 'enxada',  efeito: { rouboVida: 3, armadura: 1, alcance: -30 } },
+  feirante:   { nome: 'Feirante',   arma: 'ervilha', efeito: { sorte: 20, vidaMax: 2, dano: -8 }, precos: -0.10 },
 };
 const ARMA_PADRAO = 'ervilha';
 const PRECO_POR_CLASSE_EXTRA = 0.10;
@@ -323,46 +323,46 @@ function danoArma(arma) {
 // 'cura' (cura quem fica por perto) e 'horta' (brota tomatinhos). A raridade multiplica o dano (ou a cura, ou o ritmo)
 // e o atributo Engenho multiplica o dano. Estrutura não dá crítico nem rouba vida.
 const ITENS = [
-  { id: 'adubo',     nome: 'Adubo Orgânico',   icone: '💩', preco: 14, efeito: { vidaMax: 4 } },
-  { id: 'regador',   nome: 'Regador',          icone: '🚿', preco: 16, efeito: { regen: 2 } },
-  { id: 'sol',       nome: 'Raio de Sol',      icone: '☀️', preco: 18, efeito: { dano: 12 } },
-  { id: 'chuva',     nome: 'Chuva de Verão',   icone: '🌧️', preco: 18, efeito: { velAtaque: 12 } },
-  { id: 'botas',     nome: 'Botas de Lama',    icone: '🥾', preco: 15, efeito: { velocidade: 8 } },
-  { id: 'luneta',    nome: 'Luneta do Caseiro',icone: '🔭', preco: 15, efeito: { alcance: 45 } },
-  { id: 'espantalho',nome: 'Espantalho',       icone: '🧑‍🌾', preco: 17, efeito: { armadura: 2 } },
-  { id: 'joaninha',  nome: 'Joaninha da Sorte',icone: '🐞', preco: 14, efeito: { sorte: 10, critico: 3 } },
-  { id: 'ima',       nome: 'Ímã de Sementes',  icone: '🧲', preco: 12, efeito: { coleta: 50 } },
-  { id: 'faca',      nome: 'Faca de Poda',     icone: '🔪', preco: 20, efeito: { critico: 8, dano: 5 } },
-  { id: 'cogumelo',  nome: 'Cogumelo Suspeito',icone: '🍄', preco: 22, efeito: { dano: 25, vidaMax: -3 } },
-  { id: 'minhoca',   nome: 'Minhoca Vampira',  icone: '🪱', preco: 24, efeito: { rouboVida: 4 } },
-  { id: 'ferramentas', nome: 'Caixa de Ferramentas', icone: '🧰', preco: 16, efeito: { engenho: 15 } },
-  { id: 'almanaque', nome: 'Almanaque da Horta', icone: '📘', preco: 20, efeito: { engenho: 25, dano: -8 } },
+  { id: 'adubo',     nome: 'Adubo Orgânico',   preco: 14, efeito: { vidaMax: 4 } },
+  { id: 'regador',   nome: 'Regador',          preco: 16, efeito: { regen: 2 } },
+  { id: 'sol',       nome: 'Raio de Sol',      preco: 18, efeito: { dano: 12 } },
+  { id: 'chuva',     nome: 'Chuva de Verão',   preco: 18, efeito: { velAtaque: 12 } },
+  { id: 'botas',     nome: 'Botas de Lama',    preco: 15, efeito: { velocidade: 8 } },
+  { id: 'luneta',    nome: 'Luneta do Caseiro',preco: 15, efeito: { alcance: 45 } },
+  { id: 'espantalho',nome: 'Espantalho',       preco: 17, efeito: { armadura: 2 } },
+  { id: 'joaninha',  nome: 'Joaninha da Sorte',preco: 14, efeito: { sorte: 10, critico: 3 } },
+  { id: 'ima',       nome: 'Ímã de Sementes',  preco: 12, efeito: { coleta: 50 } },
+  { id: 'faca',      nome: 'Faca de Poda',     preco: 20, efeito: { critico: 8, dano: 5 } },
+  { id: 'cogumelo',  nome: 'Cogumelo Suspeito',preco: 22, efeito: { dano: 25, vidaMax: -3 } },
+  { id: 'minhoca',   nome: 'Minhoca Vampira',  preco: 24, efeito: { rouboVida: 4 } },
+  { id: 'ferramentas', nome: 'Caixa de Ferramentas', preco: 16, efeito: { engenho: 15 } },
+  { id: 'almanaque', nome: 'Almanaque da Horta', preco: 20, efeito: { engenho: 25, dano: -8 } },
   // estruturas: veja a seção "estruturas" logo abaixo
-  { id: 'girassol',  nome: 'Sentinela Girassol', icone: '🌻', preco: 20, desc: 'Sentinela que atira sementes na praga mais próxima: {v} de dano.',
+  { id: 'girassol',  nome: 'Sentinela Girassol', preco: 20, desc: 'Sentinela que atira sementes na praga mais próxima: {v} de dano.',
     estrutura: { tipo: 'torre', dano: 4, cd: 0.9, alcance: 320, vel: 560, raio: 4, tiro: 'girassol' } },
-  { id: 'ardida',    nome: 'Sentinela Ardida',   icone: '🌶️', preco: 22, desc: 'Sentinela que cospe pimenta e atravessa 3 pragas: {v} de dano.',
+  { id: 'ardida',    nome: 'Sentinela Ardida',   preco: 22, desc: 'Sentinela que cospe pimenta e atravessa 3 pragas: {v} de dano.',
     estrutura: { tipo: 'torre', dano: 5, cd: 1.5, alcance: 280, vel: 480, raio: 7, perfura: 3, tiro: 'pimenta' } },
-  { id: 'morteiro',  nome: 'Morteiro de Abóbora', icone: '🎃', preco: 26, desc: 'Sentinela que lança abóboras que explodem: {v} de dano em área.',
+  { id: 'morteiro',  nome: 'Morteiro de Abóbora', preco: 26, desc: 'Sentinela que lança abóboras que explodem: {v} de dano em área.',
     estrutura: { tipo: 'torre', dano: 10, cd: 2.6, alcance: 380, vel: 360, raio: 9, explosao: 65, tiro: 'abobora' } },
-  { id: 'batata',    nome: 'Batata Enterrada',   icone: '🥔', preco: 18, desc: 'Enterra uma mina perto de você a cada 7 s (até 5): {v} de dano em área.',
+  { id: 'batata',    nome: 'Batata Enterrada',   preco: 18, desc: 'Enterra uma mina perto de você a cada 7 s (até 5): {v} de dano em área.',
     estrutura: { tipo: 'mina', dano: 14, cd: 7, explosao: 80, max: 5 } },
-  { id: 'abelha',    nome: 'Abelha de Guarda',   icone: '🐝', preco: 24, desc: 'Voa atrás das pragas e ferroa: {v} de dano.',
+  { id: 'abelha',    nome: 'Abelha de Guarda',   preco: 24, desc: 'Voa atrás das pragas e ferroa: {v} de dano.',
     estrutura: { tipo: 'voador', dano: 4, cd: 0.5, vel: 300 } },
-  { id: 'hortela',   nome: 'Pé de Hortelã',      icone: '🌿', preco: 22, desc: 'Cura {v} de vida a cada 3 s enquanto você estiver por perto.',
+  { id: 'hortela',   nome: 'Pé de Hortelã',      preco: 22, desc: 'Cura {v} de vida a cada 3 s enquanto você estiver por perto.',
     estrutura: { tipo: 'cura', cura: 1, cd: 3, alcance: 140 } },
-  { id: 'canteiro',  nome: 'Canteiro de Tomate', icone: '🪴', preco: 24, desc: 'Brota um tomatinho a cada {v} s.',
+  { id: 'canteiro',  nome: 'Canteiro de Tomate', preco: 24, desc: 'Brota um tomatinho a cada {v} s.',
     estrutura: { tipo: 'horta', cd: 16 } },
   // únicos
-  { id: 'tomateiro',   nome: 'Pé de Tomate',      icone: '🍅', preco: 20, r: 2, unico: true, desc: 'Tomatinhos caem 3× mais e curam o dobro.' },
-  { id: 'trevo',       nome: 'Trevo de 4 Folhas', icone: '🍀', preco: 22, r: 2, unico: true, efeito: { sorte: 5 }, desc: 'A primeira troca de cada feira é grátis.' },
-  { id: 'fermento',    nome: 'Fermento',          icone: '🫙', preco: 24, r: 2, unico: true, desc: 'Explosões 35% maiores.' },
-  { id: 'composteira', nome: 'Composteira',       icone: '📦', preco: 26, r: 2, unico: true, desc: 'No fim da onda, rende 10% das sementes guardadas (até 15).' },
-  { id: 'casca',       nome: 'Casca Grossa',      icone: '🌰', preco: 28, r: 3, unico: true, desc: 'Ignora o primeiro golpe de cada onda.' },
-  { id: 'cupom',       nome: 'Cupom da Feira',    icone: '🏷️', preco: 30, r: 3, unico: true, desc: 'Tudo na feira custa 12% menos.' },
-  { id: 'coroa',       nome: 'Coroa de Espinhos', icone: '🌵', preco: 30, r: 3, unico: true, desc: 'Praga que encostar em você leva 10 de dano (cresce com Dano %).' },
-  { id: 'agulha',      nome: 'Agulha de Cacto',   icone: '📍', preco: 34, r: 3, unico: true, desc: 'Todo projétil perfura +1 praga.' },
-  { id: 'molho',       nome: 'Molho Ardido',      icone: '🧴', preco: 38, r: 4, unico: true, desc: 'Críticos causam ×3 em vez de ×2.' },
-  { id: 'minhocario',  nome: 'Minhocário',        icone: '🪱', preco: 40, r: 4, unico: true, desc: '+3% Dano a cada onda vencida.' },
+  { id: 'tomateiro',   nome: 'Pé de Tomate',      preco: 20, r: 2, unico: true, desc: 'Tomatinhos caem 3× mais e curam o dobro.' },
+  { id: 'trevo',       nome: 'Trevo de 4 Folhas', preco: 22, r: 2, unico: true, efeito: { sorte: 5 }, desc: 'A primeira troca de cada feira é grátis.' },
+  { id: 'fermento',    nome: 'Fermento',          preco: 24, r: 2, unico: true, desc: 'Explosões 35% maiores.' },
+  { id: 'composteira', nome: 'Composteira',       preco: 26, r: 2, unico: true, desc: 'No fim da onda, rende 10% das sementes guardadas (até 15).' },
+  { id: 'casca',       nome: 'Casca Grossa',      preco: 28, r: 3, unico: true, desc: 'Ignora o primeiro golpe de cada onda.' },
+  { id: 'cupom',       nome: 'Cupom da Feira',    preco: 30, r: 3, unico: true, desc: 'Tudo na feira custa 12% menos.' },
+  { id: 'coroa',       nome: 'Coroa de Espinhos', preco: 30, r: 3, unico: true, desc: 'Praga que encostar em você leva 10 de dano (cresce com Dano %).' },
+  { id: 'agulha',      nome: 'Agulha de Cacto',   preco: 34, r: 3, unico: true, desc: 'Todo projétil perfura +1 praga.' },
+  { id: 'molho',       nome: 'Molho Ardido',      preco: 38, r: 4, unico: true, desc: 'Críticos causam ×3 em vez de ×2.' },
+  { id: 'minhocario',  nome: 'Minhocário',        preco: 40, r: 4, unico: true, desc: '+3% Dano a cada onda vencida.' },
 ];
 const itemPorId = (id) => ITENS.find((i) => i.id === id);
 // o jogador tem o item único?
@@ -385,17 +385,17 @@ function descItem(item, r) {
 function tipoItem(item) { return item.unico ? 'Item único' : item.estrutura ? 'Estrutura' : 'Item'; }
 
 const MELHORIAS_NIVEL = [
-  { icone: '❤️', efeito: { vidaMax: 3 } },
-  { icone: '💧', efeito: { regen: 2 } },
-  { icone: '💪', efeito: { dano: 8 } },
-  { icone: '⚡', efeito: { velAtaque: 8 } },
-  { icone: '👟', efeito: { velocidade: 5 } },
-  { icone: '🎯', efeito: { alcance: 30 } },
-  { icone: '🛡️', efeito: { armadura: 1 } },
-  { icone: '💥', efeito: { critico: 5 } },
-  { icone: '🍀', efeito: { sorte: 8 } },
-  { icone: '🩸', efeito: { rouboVida: 2 } },
-  { icone: '🔧', efeito: { engenho: 8 } },
+  { icone: 'vida', efeito: { vidaMax: 3 } },
+  { icone: 'gota', efeito: { regen: 2 } },
+  { icone: 'forca', efeito: { dano: 8 } },
+  { icone: 'raio', efeito: { velAtaque: 8 } },
+  { icone: 'tenis', efeito: { velocidade: 5 } },
+  { icone: 'alvo', efeito: { alcance: 30 } },
+  { icone: 'escudo', efeito: { armadura: 1 } },
+  { icone: 'impacto', efeito: { critico: 5 } },
+  { icone: 'item_trevo', efeito: { sorte: 8 } },
+  { icone: 'sangue', efeito: { rouboVida: 2 } },
+  { icone: 'item_ferramentas', efeito: { engenho: 8 } },
 ];
 
 // ---------- inimigos (pragas) ----------
@@ -685,7 +685,7 @@ function desenharNivel() {
   const box = $('opcoes-nivel');
   box.innerHTML = '';
   for (const op of jogo.opcoesNivel) {
-    const c = carta(op.icone, descEfeito(op.efeito), '', 'Melhoria');
+    const c = carta(Arte.url(op.icone), descEfeito(op.efeito), '', 'Melhoria');
     pintarRaridade(c, op.r);
     c.classList.add('clicavel');
     c.onclick = () => {
@@ -818,17 +818,15 @@ function pintarRaridade(c, r) {
   t.style.color = RARIDADES[r].cor;
 }
 
-function carta(icone, nome, desc, tipo, sprite) {
+function carta(url, nome, desc, tipo) {
   const c = document.createElement('div');
   c.className = 'carta';
   c.innerHTML = `<div class="tipo"></div><div class="icone"></div><div class="nome"></div><div class="desc"></div>`;
   c.querySelector('.tipo').textContent = tipo;
-  const url = sprite && Arte.url(sprite);
-  if (url) {
-    const img = document.createElement('img');
-    img.src = url; img.alt = '';
-    c.querySelector('.icone').appendChild(img);
-  } else c.querySelector('.icone').textContent = icone;
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = '';
+  c.querySelector('.icone').appendChild(img);
   c.querySelector('.nome').textContent = nome;
   c.querySelector('.desc').textContent = desc;
   return c;
@@ -863,18 +861,14 @@ function desenharClasses() {
   for (const [id, cl] of Object.entries(CLASSES)) {
     if (!liberado('classe', id)) { // ainda trancada: mostra o que falta fazer
       const cq = CONQUISTAS.find((q) => q.libera.tipo === 'classe' && q.libera.id === id);
-      const c = carta('', cl.nome, cq.desc, 'Trancada', 'cadeado');
+      const c = carta(Arte.url('cadeado'), cl.nome, cq.desc, 'Trancada');
       c.classList.add('classe', 'trancada');
       box.appendChild(c);
       continue;
     }
     const ordem = classesEscolhidas.indexOf(id);
-    const c = carta(cl.icone, cl.nome, '', ordem >= 0 ? `Classe · ${ordem + 1}ª` : 'Classe');
+    const c = carta(Arte.urlHeroi([id]), cl.nome, '', ordem >= 0 ? `Classe · ${ordem + 1}ª` : 'Classe');
     c.classList.add('clicavel', 'classe');
-    // a arte da classe: o Brocolator com a peça dela
-    const img = document.createElement('img');
-    img.src = Arte.urlHeroi([id]); img.alt = '';
-    c.querySelector('.icone').replaceChildren(img);
     c.classList.toggle('escolhida', ordem >= 0);
     c.setAttribute('role', 'button');
     c.setAttribute('aria-pressed', ordem >= 0);
@@ -1104,7 +1098,7 @@ function desenharLoja() {
     let c;
     if (of.tipo === 'arma') {
       const a = ARMAS[of.id];
-      c = carta(a.icone, `${a.nome} ${ROMANOS[of.nivel]}`, a.desc, 'Arma', 'arma_' + of.id);
+      c = carta(Arte.url('arma_' + of.id), `${a.nome} ${ROMANOS[of.nivel]}`, a.desc, 'Arma');
       pintarRaridade(c, of.nivel);
       const tags = document.createElement('div');
       tags.className = 'etiquetas';
@@ -1112,7 +1106,7 @@ function desenharLoja() {
       c.appendChild(tags);
     } else {
       const it = itemPorId(of.id);
-      c = carta(it.icone, it.nome, descItem(it, of.r), tipoItem(it), 'item_' + it.id);
+      c = carta(Arte.url('item_' + it.id), it.nome, descItem(it, of.r), tipoItem(it));
       pintarRaridade(c, of.r);
     }
     const semEspaco = of.tipo === 'arma' && !podeComprarArma(of);
@@ -1184,7 +1178,6 @@ function desenharLoja() {
     const nome = item.nome + (qtd > 1 ? ` ×${qtd}` : '');
     const s = slot('item_' + id, r);
     s.setAttribute('aria-label', nome);
-    if (!s.firstChild) s.textContent = item.icone;
     if (qtd > 1) { const q = document.createElement('span'); q.className = 'qtd'; q.textContent = '×' + qtd; s.appendChild(q); }
     s.onclick = () => {
       if (s.classList.contains('aberto')) return fecharBalao();

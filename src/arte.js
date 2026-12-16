@@ -16,6 +16,17 @@ const Arte = (() => {
   };
 
   const SPR = {
+    // Melhorias de nível
+    vida: ['.kkk.kkk.', 'knrrkrrrk', 'kwrrrrrok', 'knrrrrrok', '.krrrrok.', '..krrok..', '...kok...', '....k....'],
+    gota: ['....k....', '...kck...', '..kccCk..', '.kwccCCk.', 'kwcccCCbk', 'kcccCCCbk', '.kCCCbbk.', '..kkkkk..'],
+    forca: ['..kkkk...', '.kyyyYk..', '.kYkkk...', '.kyk.kkk.', 'kyykkYYyk', 'kyyyyyYYk', 'kYYYYYYtk', '.kkkkkkk.'],
+    raio: ['....kkkk.', '...kyyYk.', '..kyyYk..', '.kyyyykk.', 'kkkkyYk..', '...kYk...', '..kYk....', '..kk.....'],
+    tenis: ['.kkk.....', '.kCk.....', '.kCbkk...', 'kCCwCCk..', 'kbCCwCkk.', 'kbbCCCCbk', 'kwwwwwwwk', '.kkkkkkk.'],
+    alvo: ['...kkk...', '.kkrrrkk.', '.krwwwrk.', 'krwrrrwrk', 'krwrwrwrk', 'krwrrrwrk', '.krwwwrk.', '.kkrrrkk.', '...kkk...'],
+    escudo: ['....k....', '..kkwkk..', 'kwwwssssk', 'kwCCbbBsk', 'kwCCbbBsk', '.kwCbbsk.', '..kwbsk..', '...ksk...', '....k....'],
+    impacto: ['....y..r.', '.r..y.Y..', '..YYyYY.r', 'r.YywyY..', '.YYwwwYYr', '..YywyY..', '.rYYyYY..', '..Y.y..r.', '.r..y....'],
+    sangue: ['....k....', '...krk...', '..knrrk..', '.kwnrrok.', 'knrrrrook', 'krrrroook', '.krooook.', '..kkkkk..'],
+
     // ---------- herói ----------
     brocolis_0: [
       '.....kkkkkk.....',
