@@ -54,7 +54,8 @@ o botão de ir para a próxima onda. Tocar numa arma sua abre **Juntar** e **Ven
   de um arco na frente: Enxada, Foice de Colheita (arco largo) e Porrete de Nabo (arremessa as pragas).
   O alcance do corpo a corpo cresce só com metade do atributo Alcance.
 - **Pragas:** Pulgão, Lagarta, Lesma (tanque), Besouro (atira de longe), Vespa (investida) e a Lagarta-Rainha.
-- **Itens de atributo:** 12 (Adubo, Regador, Raio de Sol, Espantalho, Minhoca Vampira…), em qualquer raridade.
+- **Itens de atributo:** 14 (Adubo, Regador, Raio de Sol, Espantalho, Minhoca Vampira, Caixa de Ferramentas…), em qualquer raridade.
+- **Estruturas:** 7 itens que são montados na arena no começo de cada onda e trabalham sozinhos (tabela abaixo).
 - **Itens únicos:** 10, cada um com uma regra própria e só um por partida.
 
 | Item único | Raridade | Regra |
@@ -69,6 +70,23 @@ o botão de ir para a próxima onda. Tocar numa arma sua abre **Juntar** e **Ven
 | Agulha de Cacto | Raro | Todo projétil perfura +1 praga |
 | Molho Ardido | Lendário | Críticos causam ×3 em vez de ×2 |
 | Minhocário | Lendário | +3% Dano a cada onda vencida |
+
+## Estruturas
+
+Cada estrutura comprada vira uma peça na arena, montada em volta do centro no começo de cada onda; dá para ter
+várias da mesma. Saem em qualquer raridade, que multiplica o dano (ou a cura, ou o ritmo) e o preço. O dano cresce
+com o atributo **Engenho %** (Caixa de Ferramentas, Almanaque da Horta, melhoria de nível, classe Inventor) e não com
+Dano %; estrutura não dá crítico nem rouba vida. Agulha de Cacto e Fermento valem para os tiros e explosões delas.
+
+| Estrutura | O que faz (Comum) |
+| --- | --- |
+| Sentinela Girassol | Atira sementes na praga mais próxima: 4 de dano |
+| Sentinela Ardida | Cospe pimenta que atravessa 3 pragas: 5 de dano |
+| Morteiro de Abóbora | Lança abóboras que explodem: 10 de dano em área |
+| Batata Enterrada | Enterra uma mina perto do Brocolator a cada 7 s (até 5): 14 de dano em área |
+| Abelha de Guarda | Voa atrás das pragas e ferroa: 4 de dano |
+| Pé de Hortelã | Cura 1 de vida a cada 3 s de quem fica por perto |
+| Canteiro de Tomate | Brota um tomatinho a cada 16 s |
 
 ## Progresso
 
@@ -104,11 +122,12 @@ primeira deixa a feira 10% mais cara (`PRECO_POR_CLASSE_EXTRA`).
 | Catador | +60 Coleta, +15 Sorte, −10% Vel. ataque | Atirador de Ervilha |
 | Pimenteiro | +4% Roubo de vida, +10% Dano, −3 Vida máx. | Pimenta Ardida |
 | Artilheiro | +60 Alcance, +8% Crítico, −12% Vel. ataque | Abóbora Explosiva |
+| Inventor | +30% Engenho, −15% Dano; começa com uma Sentinela Girassol | Atirador de Ervilha |
 | Capinador (conquista) | +3% Roubo de vida, +1 Armadura, −30 Alcance | Enxada |
 | Feirante (conquista) | +20 Sorte, +2 Vida máx., −8% Dano, feira 10% mais barata | Atirador de Ervilha |
 
 Cada classe tem a sua arte: uma peça que o Brocolator veste (chapéu de palha, foice, girassol, escudo,
-cesto, lenço, óculos, galochas, avental). Cada peça fica num lugar do corpo, então dá para combinar todas; elas aparecem nas
+cesto, lenço, óculos, chave de boca, galochas, avental). Cada peça fica num lugar do corpo, então dá para combinar todas; elas aparecem nas
 cartas, no Brocolator da tela inicial e dentro do jogo. Os desenhos estão em `ACESSORIOS`, em `src/arte.js`.
 
 **Classes das armas** (tabela `CLASSES_ARMA`): cada arma tem uma ou duas classes e conta para todas.
@@ -133,5 +152,5 @@ Canvas 2D, sem dependências nem build:
 - `src/som.js` — efeitos e música sintetizados com Web Audio (tecla **M** liga/desliga).
 
 As fontes pixeladas (Press Start 2P e VT323) vêm do Google Fonts; sem internet, cai numa fonte monoespaçada. Para ajustar o balanceamento, veja as tabelas
-`ARMAS`, `ITENS`, `PRAGAS`, `CLASSES`, `CLASSES_ARMA`, `PERIGOS`, `CONQUISTAS`, os multiplicadores de raridade (`MULT_*`)
+`ARMAS`, `ITENS` (com as estruturas), `PRAGAS`, `CLASSES`, `CLASSES_ARMA`, `PERIGOS`, `CONQUISTAS`, os multiplicadores de raridade (`MULT_*`)
 e as funções `escalaVida`, `escalaDano`, `chancesRaridade` e `atualizarSpawn`.
