@@ -8,7 +8,7 @@ const Som = (() => {
   let mudo = false, abafado = false;
   // volume de cada canal escolhido pela pessoa (0 a 1), multiplica o ganho base do canal
   const vol = { musica: 1, efeitos: 1 };
-  const GANHO = { efeitos: 0.55, musica: 0.22, musicaAbafada: 0.17 };
+  const GANHO = { efeitos: 0.55, musica: 0.33, musicaAbafada: 0.255 };
   try {
     const v = JSON.parse(localStorage.getItem('brocolis-volumes'));
     for (const k of ['musica', 'efeitos']) if (v && Number.isFinite(v[k])) vol[k] = Math.min(1, Math.max(0, v[k]));
