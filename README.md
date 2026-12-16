@@ -20,7 +20,7 @@ Abra o `index.html` no navegador. Não precisa instalar nada.
 As 15 ondas seguem um roteiro (tabela `ONDAS` em `src/jogo.js`): duração, ritmo, quais pragas e o quanto
 elas são fortes. Cada praga estreia numa onda (lagarta na 2, lesma na 4, besouro na 6, vespa na 8), e há ondas especiais:
 
-- **Horda** (ondas 5, 10 e 14): três cercos de pulgões em volta do Brocolator, com uma brecha para fugir.
+- **Horda** (ondas 5, 10 e 14): três ataques de pulgões em ordem sorteada, sem repetição. O Cerco deixa uma saída larga, a Pinça deixa duas saídas opostas e Três frentes deixa três passagens. A mesma regra vale para as hordas do modo infinito.
 - **Elite** (ondas 8 e 12): Lesma Gigante (invoca pulgões) e Besouro Blindado (atira em leque). Largam muitas sementes e um tomate.
 - **Final** (onda 15): a Lagarta-Rainha.
 
