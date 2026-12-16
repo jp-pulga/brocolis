@@ -455,7 +455,7 @@ function novoJogo() {
     numeros: [],    // números de dano flutuantes
     particulas: [],
     timerSpawn: 1.2,
-    hordas: 0,
+    hordas: [],
     eliteNasceu: false,
     anuncio: null,
     timerRegen: 0,
@@ -1247,7 +1247,7 @@ function proximaOnda() {
   jogo.tempoOnda = 0;
   jogo.duracaoOnda = duracaoDaOnda(jogo.onda);
   jogo.timerSpawn = 1.2;
-  jogo.hordas = 0;
+  jogo.hordas = [];
   jogo.eliteNasceu = false;
   jogo.chefeNasceu = false;
   jogo.cascaPronta = tem('casca');
@@ -1379,6 +1379,28 @@ function criarPraga(id, x, y) {
   });
 }
 
+function agendarHorda(formacao) {
+  const j = jogo.jogador;
+  const frentes = { 'Cerco': 1, 'Pinça': 2, 'Três frentes': 3 }[formacao];
+  const setor = 2 * Math.PI / frentes;
+  // Uma saída de 90°, duas de 60° ou três de 45°.
+  const abertura = Math.PI / (frentes + 1);
+  const giro = rand(0, 2 * Math.PI);
+  const vagas = Math.min(MAX_PRAGAS, ondaInfo(jogo.onda).max) - jogo.inimigos.length - jogo.avisos.length;
+  const qtd = Math.min(8 + jogo.onda, vagas);
+  for (let k = 0; k < qtd; k++) {
+    // Intercalar as frentes distribui também os grupos de tamanho ímpar.
+    const frente = k % frentes;
+    const total = Math.ceil((qtd - frente) / frentes);
+    const pos = total === 1 ? 0.5 : Math.floor(k / frentes) / (total - 1);
+    const a = giro + frente * setor + abertura / 2 + pos * (setor - abertura);
+    const x = clamp(j.x + Math.cos(a) * 360, 30, MUNDO.w - 30);
+    const y = clamp(j.y + Math.sin(a) * 300, 30, MUNDO.h - 30);
+    // Nas bordas, a projeção na parede pode cair em cima do jogador.
+    if (dist2(j, { x, y }) >= 180 ** 2) agendarPraga('pulgao', x, y);
+  }
+}
+
 function atualizarSpawn(dt) {
   const info = ondaInfo(jogo.onda);
   const prog = jogo.tempoOnda / info.dur;
@@ -1400,20 +1422,12 @@ function atualizarSpawn(dt) {
     Som.tocar('chefe');
   }
   if (esp === 'horda') {
-    // três ondas de pulgões que cercam o Brocolator
-    const marcos = [0.3, 0.6, 0.85];
-    const proximo = marcos[jogo.hordas || 0];
+    const proximo = [0.3, 0.6, 0.85][jogo.hordas.length];
     if (proximo !== undefined && prog > proximo) {
-      jogo.hordas = (jogo.hordas || 0) + 1;
-      const qtd = 8 + jogo.onda;
-      const j = jogo.jogador;
-      // o cerco deixa uma brecha (um quarto do círculo) para dar rota de fuga
-      const brecha = rand(0, Math.PI * 2);
-      for (let k = 0; k < qtd; k++) {
-        const a = brecha + Math.PI / 4 + (k / (qtd - 1)) * Math.PI * 1.5;
-        agendarPraga('pulgao', j.x + Math.cos(a) * 360, j.y + Math.sin(a) * 300);
-      }
-      anunciar('HORDA!', '#e43b44');
+      const formacao = escolher(['Cerco', 'Pinça', 'Três frentes'].filter(f => !jogo.hordas.includes(f)));
+      jogo.hordas.push(formacao);
+      agendarHorda(formacao);
+      anunciar('HORDA!', '#e43b44', semAcento(formacao).toUpperCase());
       Som.tocar('investida');
     }
   }
