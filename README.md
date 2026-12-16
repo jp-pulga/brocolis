@@ -149,7 +149,7 @@ Canvas 2D, sem dependências nem build:
 
 - `src/jogo.js` — regras, ondas, loja e desenho. O mundo é desenhado numa tela pequena (1 pixel = 1 pixel de sprite) e ampliado por um fator inteiro, para os pixels ficarem nítidos.
 - `src/arte.js` — sprites em pixel art (grades de letras + paleta Sweetie 16) e o chão da horta.
-- `src/som.js` — efeitos e música sintetizados com Web Audio (tecla **M** liga/desliga).
+- `src/som.js` — efeitos e música sintetizados com Web Audio (tecla **M** liga/desliga). São cinco faixas (tabela `FAIXAS`) sorteadas sem repetir, uma por onda, mais a da Rainha; na feira a música segue abafada.
 
 As fontes pixeladas (Press Start 2P e VT323) vêm do Google Fonts; sem internet, cai numa fonte monoespaçada. Para ajustar o balanceamento, veja as tabelas
 `ARMAS`, `ITENS` (com as estruturas), `PRAGAS`, `CLASSES`, `CLASSES_ARMA`, `PERIGOS`, `CONQUISTAS`, os multiplicadores de raridade (`MULT_*`)

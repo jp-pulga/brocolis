@@ -560,8 +560,8 @@ function esconderTelas() {
   document.body.classList.add('na-onda');
   $('btn-som').classList.toggle('mudo', Som.mudo);
 }
-function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.iniciar(); Som.musica(true, { intensa: ondaDeRainha() }); }
-function comecar() { Som.iniciar(); novoJogo(); anunciarOnda(); esconderTelas(); Som.musica(false); Som.musica(true); Som.tocar('inicioOnda'); }
+function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.iniciar(); Som.abafar(false); Som.musica(true, { rainha: ondaDeRainha() }); }
+function comecar() { Som.iniciar(); novoJogo(); anunciarOnda(); esconderTelas(); Som.musica(false); Som.proximaFaixa(); Som.abafar(false); Som.musica(true); Som.tocar('inicioOnda'); }
 
 $('btn-jogar').onclick = comecar;
 $('btn-reiniciar').onclick = comecar;
@@ -646,6 +646,7 @@ function gerarOpcoesNivel() {
 
 function abrirNivel() {
   jogo.estado = 'nivel';
+  Som.abafar(true);
   gerarOpcoesNivel();
   desenharNivel();
   mostrar('tela-nivel');
@@ -714,6 +715,7 @@ function gerarLoja() {
 
 function abrirLoja() {
   jogo.estado = 'loja';
+  Som.abafar(true);
   jogo.custoRerolar = 1 + Math.ceil(jogo.onda / 2);
   jogo.trocaGratis = tem('trevo');
   gerarLoja();
@@ -1229,6 +1231,7 @@ function proximaOnda() {
   jogo.jogador.x = MUNDO.w / 2;
   jogo.jogador.y = MUNDO.h / 2;
   montarEstruturas();
+  Som.proximaFaixa(); // cada onda com uma música
   continuar();
   Som.tocar(ondaDeRainha() ? 'chefe' : 'inicioOnda');
 }
