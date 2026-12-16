@@ -80,6 +80,9 @@ const Som = (() => {
     enxada:  () => chiado({ dur: 0.12, vol: 0.2, f: 1800, f2: 500, q: 1.5 }),
     foice:   () => chiado({ dur: 0.18, vol: 0.18, f: 3500, f2: 900, q: 2 }),
     nabo:    () => { tom({ tipo: 'sine', f: v(150), f2: 60, dur: 0.16, vol: 0.3 }); chiado({ dur: 0.08, vol: 0.15, f: 700, tipo: 'lowpass' }); },
+    // estruturas: o "tuc" da sentinela e o brotinho da hortelã e do canteiro
+    sentinela: () => tom({ tipo: 'triangle', f: v(520), f2: 260, dur: 0.06, vol: 0.08 }),
+    broto:   () => [659, 880].forEach((f, i) => tom({ tipo: 'sine', f, dur: 0.1, vol: 0.07, atraso: i * 0.05 })),
     explosao: () => { chiado({ dur: 0.45, vol: 0.4, f: 800, f2: 90, tipo: 'lowpass' }); tom({ tipo: 'sine', f: 110, f2: 40, dur: 0.35, vol: 0.4 }); },
 
     acerto:  () => tom({ tipo: 'square', f: v(240), f2: 140, dur: 0.05, vol: 0.05, filtro: { f: 1500 } }),
@@ -110,7 +113,7 @@ const Som = (() => {
 
   // intervalo mínimo entre repetições (s) — evita a parede de som com muitas armas
   const INTERVALO = { acerto: 0.035, critico: 0.05, morte: 0.04, coleta: 0.03, ervilha: 0.05, milho: 0.08, pimenta: 0.07,
-    cenoura: 0.05, abobora: 0.08, enxada: 0.06, foice: 0.08, nabo: 0.08, explosao: 0.08, aviso: 0.12, tiroInimigo: 0.08, alho: 0.4, investida: 0.15 };
+    cenoura: 0.05, abobora: 0.08, enxada: 0.06, foice: 0.08, nabo: 0.08, explosao: 0.08, aviso: 0.12, tiroInimigo: 0.08, alho: 0.4, investida: 0.15, sentinela: 0.07 };
 
   function tocar(nome, arg) {
     if (!ac || mudo || !EFEITOS[nome]) return;

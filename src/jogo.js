@@ -165,12 +165,12 @@ function conquistar(id) {
 const NOMES_ATRIB = {
   vidaMax: 'Vida máx.', regen: 'Regeneração', dano: 'Dano %', velAtaque: 'Vel. ataque %',
   velocidade: 'Velocidade %', alcance: 'Alcance', armadura: 'Armadura', critico: 'Crítico %',
-  coleta: 'Coleta', sorte: 'Sorte', rouboVida: 'Roubo de vida %',
+  coleta: 'Coleta', sorte: 'Sorte', rouboVida: 'Roubo de vida %', engenho: 'Engenho %',
 };
 
 function atributosIniciais() {
   return { vidaMax: 12, regen: 0, dano: 0, velAtaque: 0, velocidade: 0, alcance: 0,
-    armadura: 0, critico: 5, coleta: 0, sorte: 0, rouboVida: 0 };
+    armadura: 0, critico: 5, coleta: 0, sorte: 0, rouboVida: 0, engenho: 0 };
 }
 
 // ---------- armas ----------
@@ -245,6 +245,8 @@ const CLASSES = {
   catador:    { nome: 'Catador',    icone: '🧺', arma: 'ervilha', efeito: { coleta: 60, sorte: 15, velAtaque: -10 } },
   pimenteiro: { nome: 'Pimenteiro', icone: '🔥', arma: 'pimenta', efeito: { rouboVida: 4, dano: 10, vidaMax: -3 } },
   artilheiro: { nome: 'Artilheiro', icone: '💣', arma: 'abobora', efeito: { alcance: 60, critico: 8, velAtaque: -12 } },
+  // `item`: estrutura com que a classe começa (veja ITENS)
+  inventor:   { nome: 'Inventor',   icone: '🔧', arma: 'ervilha', efeito: { engenho: 30, dano: -15 }, item: 'girassol' },
   // liberadas por conquista (veja CONQUISTAS). `precos`: muda os preços da feira (−0.10 = 10% mais barata)
   capinador:  { nome: 'Capinador',  icone: '🥾', arma: 'enxada',  efeito: { rouboVida: 3, armadura: 1, alcance: -30 } },
   feirante:   { nome: 'Feirante',   icone: '🧾', arma: 'ervilha', efeito: { sorte: 20, vidaMax: 2, dano: -8 }, precos: -0.10 },
@@ -316,6 +318,10 @@ function danoArma(arma) {
 // Itens de atributo: saem em qualquer raridade, que multiplica o efeito (MULT_EFEITO) e o preço (MULT_PRECO).
 // Itens únicos (`unico`): têm uma regra própria (campo `desc`, tratada no código por tem('id')),
 // raridade fixa `r` e só dá para ter um de cada.
+// Estruturas (`estrutura`): cada uma comprada é montada na arena no começo de cada onda e trabalha sozinha.
+// tipo: 'torre' (sentinela que atira), 'mina' (enterra minas perto do Brocolator), 'voador' (persegue as pragas),
+// 'cura' (cura quem fica por perto) e 'horta' (brota tomatinhos). A raridade multiplica o dano (ou a cura, ou o ritmo)
+// e o atributo Engenho multiplica o dano. Estrutura não dá crítico nem rouba vida.
 const ITENS = [
   { id: 'adubo',     nome: 'Adubo Orgânico',   icone: '💩', preco: 14, efeito: { vidaMax: 4 } },
   { id: 'regador',   nome: 'Regador',          icone: '🚿', preco: 16, efeito: { regen: 2 } },
@@ -329,6 +335,23 @@ const ITENS = [
   { id: 'faca',      nome: 'Faca de Poda',     icone: '🔪', preco: 20, efeito: { critico: 8, dano: 5 } },
   { id: 'cogumelo',  nome: 'Cogumelo Suspeito',icone: '🍄', preco: 22, efeito: { dano: 25, vidaMax: -3 } },
   { id: 'minhoca',   nome: 'Minhoca Vampira',  icone: '🪱', preco: 24, efeito: { rouboVida: 4 } },
+  { id: 'ferramentas', nome: 'Caixa de Ferramentas', icone: '🧰', preco: 16, efeito: { engenho: 15 } },
+  { id: 'almanaque', nome: 'Almanaque da Horta', icone: '📘', preco: 20, efeito: { engenho: 25, dano: -8 } },
+  // estruturas: veja a seção "estruturas" logo abaixo
+  { id: 'girassol',  nome: 'Sentinela Girassol', icone: '🌻', preco: 20, desc: 'Sentinela que atira sementes na praga mais próxima: {v} de dano.',
+    estrutura: { tipo: 'torre', dano: 4, cd: 0.9, alcance: 320, vel: 560, raio: 4, tiro: 'girassol' } },
+  { id: 'ardida',    nome: 'Sentinela Ardida',   icone: '🌶️', preco: 22, desc: 'Sentinela que cospe pimenta e atravessa 3 pragas: {v} de dano.',
+    estrutura: { tipo: 'torre', dano: 5, cd: 1.5, alcance: 280, vel: 480, raio: 7, perfura: 3, tiro: 'pimenta' } },
+  { id: 'morteiro',  nome: 'Morteiro de Abóbora', icone: '🎃', preco: 26, desc: 'Sentinela que lança abóboras que explodem: {v} de dano em área.',
+    estrutura: { tipo: 'torre', dano: 10, cd: 2.6, alcance: 380, vel: 360, raio: 9, explosao: 65, tiro: 'abobora' } },
+  { id: 'batata',    nome: 'Batata Enterrada',   icone: '🥔', preco: 18, desc: 'Enterra uma mina perto de você a cada 7 s (até 5): {v} de dano em área.',
+    estrutura: { tipo: 'mina', dano: 14, cd: 7, explosao: 80, max: 5 } },
+  { id: 'abelha',    nome: 'Abelha de Guarda',   icone: '🐝', preco: 24, desc: 'Voa atrás das pragas e ferroa: {v} de dano.',
+    estrutura: { tipo: 'voador', dano: 4, cd: 0.5, vel: 300 } },
+  { id: 'hortela',   nome: 'Pé de Hortelã',      icone: '🌿', preco: 22, desc: 'Cura {v} de vida a cada 3 s enquanto você estiver por perto.',
+    estrutura: { tipo: 'cura', cura: 1, cd: 3, alcance: 140 } },
+  { id: 'canteiro',  nome: 'Canteiro de Tomate', icone: '🪴', preco: 24, desc: 'Brota um tomatinho a cada {v} s.',
+    estrutura: { tipo: 'horta', cd: 16 } },
   // únicos
   { id: 'tomateiro',   nome: 'Pé de Tomate',      icone: '🍅', preco: 20, r: 2, unico: true, desc: 'Tomatinhos caem 3× mais e curam o dobro.' },
   { id: 'trevo',       nome: 'Trevo de 4 Folhas', icone: '🍀', preco: 22, r: 2, unico: true, efeito: { sorte: 5 }, desc: 'A primeira troca de cada feira é grátis.' },
@@ -345,11 +368,21 @@ const itemPorId = (id) => ITENS.find((i) => i.id === id);
 // o jogador tem o item único?
 function tem(id) { return !!jogo.esp[id]; }
 // efeito e descrição de um item na raridade r (os únicos ignoram r)
-function efeitoItem(item, r) { return item.unico ? (item.efeito || {}) : escalarEfeito(item.efeito, MULT_EFEITO[r]); }
+function efeitoItem(item, r) { return item.unico || !item.efeito ? (item.efeito || {}) : escalarEfeito(item.efeito, MULT_EFEITO[r]); }
+function danoEstrutura(def, r) { return def.dano * MULT_EFEITO[r] * (1 + jogo.atrib.engenho / 100); }
+function curaEstrutura(def, r) { return Math.max(1, Math.round(def.cura * MULT_EFEITO[r])); }
+function ritmoHorta(def, r) { return def.cd / MULT_EFEITO[r]; }
 function descItem(item, r) {
+  if (item.estrutura) {
+    const d = item.estrutura;
+    const v = d.tipo === 'cura' ? curaEstrutura(d, r) : d.tipo === 'horta' ? Math.round(ritmoHorta(d, r)) : Math.max(1, Math.round(danoEstrutura(d, r)));
+    return item.desc.replace('{v}', v) + (d.dano ? ' Cresce com Engenho.' : '');
+  }
   const ef = descEfeito(efeitoItem(item, r));
   return item.unico ? (ef ? ef + '. ' : '') + item.desc : ef;
 }
+
+function tipoItem(item) { return item.unico ? 'Item único' : item.estrutura ? 'Estrutura' : 'Item'; }
 
 const MELHORIAS_NIVEL = [
   { icone: '❤️', efeito: { vidaMax: 3 } },
@@ -362,6 +395,7 @@ const MELHORIAS_NIVEL = [
   { icone: '💥', efeito: { critico: 5 } },
   { icone: '🍀', efeito: { sorte: 8 } },
   { icone: '🩸', efeito: { rouboVida: 2 } },
+  { icone: '🔧', efeito: { engenho: 8 } },
 ];
 
 // ---------- inimigos (pragas) ----------
@@ -403,6 +437,8 @@ function novoJogo() {
     abates: 0,
     conjuntos: {},  // bônus dos conjuntos de armas já somados em atrib
     itens: [],
+    estruturas: [], // montadas a cada onda a partir dos itens (veja montarEstruturas)
+    minas: [],
     inimigos: [],
     avisos: [],     // marcas de onde uma praga vai nascer
     tiros: [],      // projéteis do jogador
@@ -424,9 +460,13 @@ function novoJogo() {
     custoRerolarNivel: 1,
     tremor: 0,
   };
-  for (const id of jogo.classes) aplicarEfeito(CLASSES[id].efeito);
+  for (const id of jogo.classes) {
+    aplicarEfeito(CLASSES[id].efeito);
+    if (CLASSES[id].item) jogo.itens.push({ id: CLASSES[id].item, r: 1 });
+  }
   recalcularConjuntos();
   jogo.jogador.vida = jogo.atrib.vidaMax;
+  montarEstruturas();
 }
 
 function duracaoDaOnda(n) { return ondaInfo(n).dur; }
@@ -821,6 +861,12 @@ function desenharClasses() {
     arma.className = 'arma-inicial';
     arma.textContent = 'Arma: ' + ARMAS[cl.arma].nome;
     desc.appendChild(arma);
+    if (cl.item) {
+      const it = document.createElement('div');
+      it.className = 'arma-inicial';
+      it.textContent = 'Começa com: ' + itemPorId(cl.item).nome;
+      desc.appendChild(it);
+    }
     const alternar = () => {
       Som.tocar('clique');
       if (ordem >= 0) classesEscolhidas.splice(ordem, 1); else classesEscolhidas.push(id);
@@ -852,7 +898,9 @@ function desenharClasses() {
   r.appendChild(efeitos);
   const extra = document.createElement('div');
   const acresc = Math.round(acrescimoPreco(classesEscolhidas) * 100);
+  const itensIniciais = classesEscolhidas.filter((id) => CLASSES[id].item).map((id) => itemPorId(CLASSES[id].item).nome);
   extra.textContent = `Arma inicial: ${ARMAS[armaInicial()].nome}`
+    + (itensIniciais.length ? ` · Começa com: ${itensIniciais.join(', ')}` : '')
     + (acresc ? ` · Preços da feira ${acresc > 0 ? '+' : '−'}${Math.abs(acresc)}%` : '');
   r.appendChild(extra);
   const rec = recordeDe(classesEscolhidas);
@@ -1039,7 +1087,7 @@ function desenharLoja() {
       c.appendChild(tags);
     } else {
       const it = itemPorId(of.id);
-      c = carta(it.icone, it.nome, descItem(it, of.r), it.unico ? 'Item único' : 'Item', 'item_' + it.id);
+      c = carta(it.icone, it.nome, descItem(it, of.r), tipoItem(it), 'item_' + it.id);
       pintarRaridade(c, of.r);
     }
     const semEspaco = of.tipo === 'arma' && !podeComprarArma(of);
@@ -1115,7 +1163,7 @@ function desenharLoja() {
     if (qtd > 1) { const q = document.createElement('span'); q.className = 'qtd'; q.textContent = '×' + qtd; s.appendChild(q); }
     s.onclick = () => {
       if (s.classList.contains('aberto')) return fecharBalao();
-      abrirBalao(s, { tipo: (item.unico ? 'Item único · ' : 'Item · ') + RARIDADES[r].nome, cor: RARIDADES[r].cor, nome, desc: descItem(item, +r) });
+      abrirBalao(s, { tipo: tipoItem(item) + ' · ' + RARIDADES[r].nome, cor: RARIDADES[r].cor, nome, desc: descItem(item, +r) });
     };
     $('lista-itens').appendChild(s);
   }
@@ -1182,6 +1230,7 @@ function proximaOnda() {
   anunciarOnda();
   jogo.jogador.x = MUNDO.w / 2;
   jogo.jogador.y = MUNDO.h / 2;
+  montarEstruturas();
   Som.proximaFaixa(); // cada onda com uma música
   continuar();
   Som.tocar(ondaDeRainha() ? 'chefe' : 'inicioOnda');
@@ -1385,7 +1434,8 @@ function curar(v) {
 }
 
 function ferirPraga(e, dano, fonte) {
-  const crit = Math.random() * 100 < jogo.atrib.critico;
+  const maquina = !!(fonte && fonte.estrutura); // estrutura não dá crítico nem rouba vida
+  const crit = !maquina && Math.random() * 100 < jogo.atrib.critico;
   const d = crit ? dano * (tem('molho') ? 3 : 2) : dano;
   e.vida -= d;
   e.flash = 0.1;
@@ -1396,7 +1446,7 @@ function ferirPraga(e, dano, fonte) {
   }
   texto(e.x + rand(-8, 8), e.y - e.raio, Math.round(d).toString(), crit ? '#ffd23f' : '#fff', crit ? 17 : 13);
   Som.tocar(crit ? 'critico' : 'acerto');
-  if (jogo.atrib.rouboVida > 0 && Math.random() * 100 < jogo.atrib.rouboVida) curar(1);
+  if (!maquina && jogo.atrib.rouboVida > 0 && Math.random() * 100 < jogo.atrib.rouboVida) curar(1);
 }
 
 function praganMorre(e) {
@@ -1504,11 +1554,117 @@ function atualizarArmas(dt) {
   });
 }
 
-function explodir(x, y, raio, dano) {
+// ---------- estruturas ----------
+// Monta na arena uma estrutura para cada item de estrutura, espalhadas em volta do centro (onde o Brocolator começa).
+function montarEstruturas() {
+  jogo.estruturas = [];
+  jogo.minas = [];
+  const cx = MUNDO.w / 2, cy = MUNDO.h / 2;
+  for (const it of jogo.itens) {
+    const def = itemPorId(it.id).estrutura;
+    if (!def) continue;
+    let x = cx, y = cy;
+    if (def.tipo !== 'mina') { // a Batata Enterrada não tem corpo: só as minas aparecem
+      for (let t = 0; t < 30; t++) {
+        const a = rand(0, Math.PI * 2), d = def.tipo === 'voador' ? 50 : rand(120, 380);
+        x = cx + Math.cos(a) * d; y = cy + Math.sin(a) * d * 0.75;
+        if (!jogo.estruturas.some((o) => dist2(o, { x, y }) < 85 ** 2)) break;
+      }
+    }
+    // o canteiro começa a onda contando o tempo do primeiro tomatinho
+    jogo.estruturas.push({ id: it.id, r: +it.r, def, x, y, t: def.tipo === 'horta' ? ritmoHorta(def, +it.r) : rand(0.3, 1), tiro: 0, olhar: 1, fase: rand(0, 6), estrutura: true });
+  }
+}
+
+function atualizarEstruturas(dt) {
+  const j = jogo.jogador;
+  const fermento = tem('fermento') ? 1.35 : 1;
+  for (const s of jogo.estruturas) {
+    const d = s.def;
+    s.t -= dt;
+    s.tiro = Math.max(0, s.tiro - dt);
+    if (d.tipo === 'torre') {
+      if (s.t > 0) continue;
+      const alvo = maisProximo(s.x, s.y, d.alcance);
+      if (!alvo) continue;
+      s.t = d.cd; s.tiro = 0.12;
+      s.olhar = alvo.x < s.x ? -1 : 1;
+      const ang = Math.atan2(alvo.y - s.y, alvo.x - s.x);
+      Som.tocar('sentinela');
+      jogo.tiros.push({
+        x: s.x, y: s.y - 8, vx: Math.cos(ang) * d.vel, vy: Math.sin(ang) * d.vel,
+        arma: d.tiro, dano: danoEstrutura(d, s.r), raio: d.raio, percorrido: 0, alcance: d.alcance + 30, estrutura: true,
+        perfura: (d.perfura || 0) + (tem('agulha') && !d.explosao ? 1 : 0),
+        explosao: d.explosao ? d.explosao * fermento : 0, atingidos: new Set(),
+      });
+    } else if (d.tipo === 'voador') {
+      // persegue a praga mais próxima; sem praga por perto, volta a rondar o Brocolator
+      const alvo = maisProximo(s.x, s.y, 650);
+      const dest = alvo || { x: j.x + Math.cos(s.fase) * 46, y: j.y + Math.sin(s.fase) * 40 };
+      s.fase += dt * 2;
+      const dx = dest.x - s.x, dy = dest.y - s.y, dist = Math.hypot(dx, dy) || 1;
+      const perto = alvo ? alvo.raio + 8 : 4;
+      if (dist > perto) {
+        const passo = Math.min(dist - perto, d.vel * dt);
+        s.x += dx / dist * passo; s.y += dy / dist * passo;
+        s.olhar = dx < 0 ? -1 : 1;
+      }
+      if (alvo && dist <= alvo.raio + 14 && s.t <= 0) {
+        s.t = d.cd;
+        ferirPraga(alvo, danoEstrutura(d, s.r), s);
+      }
+    } else if (d.tipo === 'cura') {
+      if (s.t > 0 || j.vida >= jogo.atrib.vidaMax || dist2(s, j) > d.alcance ** 2) continue;
+      s.t = d.cd; s.tiro = 0.3;
+      const v = curaEstrutura(d, s.r);
+      curar(v);
+      texto(j.x, j.y - 30, `+${v}`, '#6bff8a');
+      Som.tocar('broto');
+    } else if (d.tipo === 'horta') {
+      // no máximo 2 tomatinhos esperando em cada canteiro
+      if (s.t > 0 || jogo.gotas.filter((g) => g.horta === s).length >= 2) continue;
+      s.t = ritmoHorta(d, s.r);
+      jogo.gotas.push({ x: s.x + rand(-22, 22), y: s.y + rand(16, 26), cura: 3 * (tem('tomateiro') ? 2 : 1), puxando: false, horta: s });
+      Som.tocar('broto');
+    } else if (d.tipo === 'mina') {
+      if (s.t > 0 || jogo.minas.filter((m) => m.dona === s).length >= d.max) continue;
+      s.t = d.cd;
+      const a = rand(0, Math.PI * 2), dist = rand(70, 200);
+      jogo.minas.push({
+        x: clamp(j.x + Math.cos(a) * dist, 30, MUNDO.w - 30), y: clamp(j.y + Math.sin(a) * dist, 30, MUNDO.h - 30),
+        dona: s, armando: 0.8,
+      });
+    }
+  }
+  // minas: depois de armadas, explodem quando uma praga pisa
+  for (const m of jogo.minas) {
+    m.armando -= dt;
+    if (m.armando > 0) continue;
+    if (!jogo.inimigos.some((e) => e.vida > 0 && dist2(e, m) < (e.raio + 14) ** 2)) continue;
+    m.estourou = true;
+    explodir(m.x, m.y, m.dona.def.explosao * fermento, danoEstrutura(m.dona.def, m.dona.r), true);
+  }
+  jogo.minas = jogo.minas.filter((m) => !m.estourou);
+}
+
+function desenharEstrutura(s, t) {
+  const d = s.def, x = bx(s.x), y = by(s.y);
+  if (d.tipo === 'voador') {
+    Arte.sombra(bctx, x, y + 9, 6);
+    Arte.sprite(bctx, 'est_abelha_' + (Math.floor(t * 14) % 2), x, y + Math.round(Math.sin(t * 5 + s.fase)), { espelhar: s.olhar > 0 });
+    return;
+  }
+  const img = Arte.feito('est_' + s.id);
+  Arte.sombra(bctx, x, y + Math.ceil(img.height / 2), img.width * 0.9);
+  // a sentinela dá um pulinho quando atira; a hortelã pisca quando cura
+  Arte.sprite(bctx, 'est_' + s.id, x, y - (d.tipo === 'torre' && s.tiro > 0 ? 1 : 0), { espelhar: s.olhar < 0, branco: d.tipo === 'cura' && s.tiro > 0.2 });
+}
+
+function explodir(x, y, raio, dano, estrutura = false) {
   Som.tocar('explosao');
   particulas(x, y, '#ff9d1c', 18);
   jogo.particulas.push({ x, y, vx: 0, vy: 0, vida: 0.25, cor: 'rgba(255,170,40,.35)', anel: raio });
-  for (const e of jogo.inimigos) if (e.vida > 0 && (e.x - x) ** 2 + (e.y - y) ** 2 < (raio + e.raio) ** 2) ferirPraga(e, dano, { x, y });
+  for (const e of jogo.inimigos) if (e.vida > 0 && (e.x - x) ** 2 + (e.y - y) ** 2 < (raio + e.raio) ** 2) ferirPraga(e, dano, { x, y, estrutura });
 }
 
 function atualizar(dt) {
@@ -1620,6 +1776,7 @@ function atualizar(dt) {
   }
 
   atualizarArmas(dt);
+  atualizarEstruturas(dt);
 
   // projéteis do jogador
   for (const t of jogo.tiros) {
@@ -1628,14 +1785,14 @@ function atualizar(dt) {
     for (const e of jogo.inimigos) {
       if (e.vida <= 0 || t.atingidos.has(e)) continue;
       if ((e.x - t.x) ** 2 + (e.y - t.y) ** 2 < (e.raio + t.raio) ** 2) {
-        if (t.explosao) { explodir(t.x, t.y, t.explosao, t.dano); t.perfura = -1; break; }
+        if (t.explosao) { explodir(t.x, t.y, t.explosao, t.dano, t.estrutura); t.perfura = -1; break; }
         ferirPraga(e, t.dano, t);
         t.atingidos.add(e);
         t.perfura--;
         if (t.perfura < 0) break;
       }
     }
-    if (t.explosao && t.percorrido >= t.alcance && t.perfura >= 0) { explodir(t.x, t.y, t.explosao, t.dano); t.perfura = -1; }
+    if (t.explosao && t.percorrido >= t.alcance && t.perfura >= 0) { explodir(t.x, t.y, t.explosao, t.dano, t.estrutura); t.perfura = -1; }
   }
   jogo.tiros = jogo.tiros.filter((t) => t.perfura >= 0 && t.percorrido < t.alcance);
 
@@ -1696,6 +1853,7 @@ function iniciarColeta() {
   jogo.tiros = [];
   jogo.tirosInimigos = [];
   jogo.golpes = [];
+  jogo.minas = [];
   for (const g of jogo.gotas) { g.puxando = true; g.atraso = Math.random() * 0.35; }
   Som.tocar('fimOnda');
 }
@@ -1834,8 +1992,18 @@ function desenhar() {
       Arte.sprite(bctx, g.cura ? 'tomate' : 'semente', bx(g.x), by(g.y) - pulo);
     }
 
-    // pragas e o brócolis, de cima para baixo
+    // área de cura da hortelã e as minas enterradas
+    for (const s of jogo.estruturas) {
+      if (s.def.tipo === 'cura') Arte.anel(bctx, bx(s.x), by(s.y), Math.round(s.def.alcance / ART), s.tiro > 0 ? 'rgba(167,240,112,.6)' : 'rgba(167,240,112,.22)');
+    }
+    for (const m of jogo.minas) {
+      if (m.armando > 0 && Math.floor(m.armando * 12) % 2) continue; // pisca enquanto arma
+      Arte.sprite(bctx, Math.floor(t * 3) % 2 ? 'mina_0' : 'mina_1', bx(m.x), by(m.y));
+    }
+
+    // pragas, estruturas e o brócolis, de cima para baixo
     const ordem = jogo.inimigos.map((e) => ({ y: e.y, f: () => desenharPraga(e, t) }));
+    for (const s of jogo.estruturas) if (s.def.tipo !== 'mina') ordem.push({ y: s.y, f: () => desenharEstrutura(s, t) });
     ordem.push({ y: j.y, f: () => desenharBrocolis(j, t) });
     ordem.sort((a, b) => a.y - b.y).forEach((o) => o.f());
 
