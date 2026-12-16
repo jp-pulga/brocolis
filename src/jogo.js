@@ -956,8 +956,66 @@ function botaoMini(texto, titulo, acao) {
   b.onclick = acao;
   return b;
 }
+// balão de uma arma ou item que o jogador tem: o que faz e, nas armas, Juntar e Vender
+function abrirBalao(alvo, { tipo, nome, desc, cor, classes = [], botoes = [] }) {
+  fecharBalao();
+  const b = $('balao');
+  b.innerHTML = '<div class="tipo"></div><div class="nome"></div><div class="desc"></div>';
+  b.querySelector('.tipo').textContent = tipo;
+  b.querySelector('.tipo').style.color = cor;
+  b.querySelector('.nome').textContent = nome;
+  b.querySelector('.desc').textContent = desc;
+  if (classes.length) {
+    const tags = document.createElement('div');
+    tags.className = 'etiquetas';
+    for (const cl of classes) tags.appendChild(etiquetaClasse(cl));
+    b.appendChild(tags);
+  }
+  if (botoes.length) {
+    const ac = document.createElement('div');
+    ac.className = 'acoes';
+    ac.append(...botoes);
+    b.appendChild(ac);
+  }
+  b.classList.remove('oculta');
+  alvo.classList.add('aberto');
+  // acima do quadradinho; se não couber, abaixo
+  const r = alvo.getBoundingClientRect(), h = b.offsetHeight, w = b.offsetWidth;
+  b.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px';
+  b.style.top = Math.max(8, r.top - h - 8 >= 8 ? r.top - h - 8 : Math.min(innerHeight - h - 8, r.bottom + 8)) + 'px';
+}
+function fecharBalao() {
+  $('balao').classList.add('oculta');
+  document.querySelectorAll('.slot.aberto').forEach((s) => s.classList.remove('aberto'));
+}
+$('tela-loja').addEventListener('click', (e) => { if (!e.target.closest('.balao, .slot')) fecharBalao(); });
+$('tela-loja').addEventListener('scroll', fecharBalao, true);
+addEventListener('resize', fecharBalao);
+
+function slot(sprite, r) {
+  const s = document.createElement('button');
+  s.className = 'slot';
+  s.style.borderColor = RARIDADES[r].cor;
+  const url = Arte.url(sprite);
+  if (url) { const img = document.createElement('img'); img.src = url; img.alt = ''; s.appendChild(img); }
+  return s;
+}
+
+let abaLoja = 'atributos';
+function desenharAbaLoja() {
+  for (const aba of ['atributos', 'conjuntos']) {
+    $('aba-' + aba).classList.toggle('escolhido', aba === abaLoja);
+    $('aba-' + aba).setAttribute('aria-pressed', aba === abaLoja);
+    $('lista-' + aba).classList.toggle('oculta', aba !== abaLoja);
+  }
+}
+$('aba-atributos').onclick = () => { abaLoja = 'atributos'; desenharAbaLoja(); };
+$('aba-conjuntos').onclick = () => { abaLoja = 'conjuntos'; desenharAbaLoja(); };
+
 function desenharLoja() {
-  $('loja-onda').textContent = jogo.onda + 1;
+  fecharBalao();
+  $('loja-vencida').textContent = jogo.onda;
+  document.querySelectorAll('.loja-onda').forEach((el) => { el.textContent = jogo.onda + 1; });
   $('loja-previa').textContent = previaOnda(jogo.onda + 1);
   $('loja-nota').textContent = jogo.notaLoja;
   $('loja-sementes').textContent = jogo.sementes;
@@ -1008,39 +1066,55 @@ function desenharLoja() {
     box.appendChild(c);
   }
 
-  // armas do jogador: juntar duas iguais ou vender
+  // armas do jogador: um quadradinho por espaço; tocar abre o balão com Juntar e Vender
   $('qtd-armas').textContent = jogo.armas.length;
   $('lista-armas').innerHTML = '';
-  for (const a of jogo.armas) {
-    const s = document.createElement('span');
-    s.style.borderLeft = `4px solid ${RARIDADES[a.nivel].cor}`;
-    const img = document.createElement('img');
-    img.src = Arte.url('arma_' + a.id); img.alt = '';
-    s.append(img, ` ${ARMAS[a.id].nome} ${ROMANOS[a.nivel]}`);
-    for (const cl of ARMAS[a.id].classes) s.appendChild(etiquetaClasse(cl));
-    if (armaParaJuntar(a.id, a.nivel, a)) {
-      s.appendChild(botaoMini('Juntar', `Junta com outra ${ARMAS[a.id].nome} ${ROMANOS[a.nivel]} e vira nível ${ROMANOS[a.nivel + 1]}`, () => juntarArma(a)));
+  for (let i = 0; i < MAX_ARMAS; i++) {
+    const a = jogo.armas[i];
+    if (!a) {
+      const v = document.createElement('button');
+      v.className = 'slot vazio'; v.disabled = true;
+      v.setAttribute('aria-label', 'Espaço vazio');
+      $('lista-armas').appendChild(v);
+      continue;
     }
-    const v = botaoMini(`Vender +${valorVenda(a)}`, 'Vende a arma e libera o espaço', () => venderArma(a));
-    v.disabled = jogo.armas.length <= 1;
-    s.appendChild(v);
+    const def = ARMAS[a.id], nome = `${def.nome} ${ROMANOS[a.nivel]}`;
+    const s = slot('arma_' + a.id, a.nivel);
+    s.setAttribute('aria-label', nome);
+    const nv = document.createElement('span');
+    nv.className = 'nv'; nv.style.color = RARIDADES[a.nivel].cor; nv.textContent = ROMANOS[a.nivel];
+    s.appendChild(nv);
+    s.onclick = () => {
+      if (s.classList.contains('aberto')) return fecharBalao();
+      const botoes = [];
+      if (armaParaJuntar(a.id, a.nivel, a)) {
+        botoes.push(botaoMini('Juntar', `Junta com outra ${nome} e vira nível ${ROMANOS[a.nivel + 1]}`, () => juntarArma(a)));
+      }
+      const v = botaoMini(`Vender +${valorVenda(a)}`, 'Vende a arma e libera o espaço', () => venderArma(a));
+      v.disabled = jogo.armas.length <= 1;
+      botoes.push(v);
+      abrirBalao(s, { tipo: 'Arma · ' + RARIDADES[a.nivel].nome, cor: RARIDADES[a.nivel].cor, nome, desc: def.desc, classes: def.classes, botoes });
+    };
     $('lista-armas').appendChild(s);
   }
 
-  // itens do jogador, agrupados
+  // itens do jogador, agrupados; tocar mostra o que o item faz
   $('lista-itens').innerHTML = '';
-  if (!jogo.itens.length) { const s = document.createElement('span'); s.textContent = 'Nenhum item'; $('lista-itens').appendChild(s); }
+  if (!jogo.itens.length) $('lista-itens').textContent = 'Nenhum item';
   const grupos = new Map();
   for (const it of jogo.itens) { const k = it.id + '|' + it.r; grupos.set(k, (grupos.get(k) || 0) + 1); }
   for (const [k, qtd] of grupos) {
     const [id, r] = k.split('|');
     const item = itemPorId(id);
-    const s = document.createElement('span');
-    s.style.borderLeft = `4px solid ${RARIDADES[r].cor}`;
-    s.title = descItem(item, +r);
-    const url = Arte.url('item_' + id);
-    if (url) { const img = document.createElement('img'); img.src = url; img.alt = ''; s.appendChild(img); }
-    s.append(` ${item.nome}` + (qtd > 1 ? ` ×${qtd}` : ''));
+    const nome = item.nome + (qtd > 1 ? ` ×${qtd}` : '');
+    const s = slot('item_' + id, r);
+    s.setAttribute('aria-label', nome);
+    if (!s.firstChild) s.textContent = item.icone;
+    if (qtd > 1) { const q = document.createElement('span'); q.className = 'qtd'; q.textContent = '×' + qtd; s.appendChild(q); }
+    s.onclick = () => {
+      if (s.classList.contains('aberto')) return fecharBalao();
+      abrirBalao(s, { tipo: (item.unico ? 'Item único · ' : 'Item · ') + RARIDADES[r].nome, cor: RARIDADES[r].cor, nome, desc: descItem(item, +r) });
+    };
     $('lista-itens').appendChild(s);
   }
 
@@ -1049,36 +1123,37 @@ function desenharLoja() {
   for (const [id, cl] of Object.entries(CLASSES_ARMA)) {
     const qtd = contagem[id] || 0;
     const atual = bonusConjunto(id, qtd);
-    const s = document.createElement('span');
-    s.className = 'conjunto' + (atual ? ' ativo' : '');
+    const s = document.createElement('div');
+    s.className = 'conj' + (atual ? ' ativo' : '');
     s.appendChild(etiquetaClasse(id));
     const prox = Math.max(MIN_CONJUNTO, qtd + 1);
     const proxBonus = bonusConjunto(id, prox);
-    let txt = ` ${qtd} · ${atual ? fmtEfeito(cl.atrib, atual) : 'sem bônus'}`;
+    let txt = `${qtd} · ${atual ? fmtEfeito(cl.atrib, atual) : 'sem bônus'}`;
     if (proxBonus > atual) txt += ` · com ${prox}: ${fmtEfeito(cl.atrib, proxBonus)}`;
     s.append(txt);
     $('lista-conjuntos').appendChild(s);
   }
 
+  // quem você é: o retrato com os acessórios das classes e os nomes
   $('lista-classes').innerHTML = '';
-  if (!jogo.classes.length) {
-    const s = document.createElement('span');
-    s.textContent = 'Sem classe';
-    $('lista-classes').appendChild(s);
-  }
-  for (const id of jogo.classes) {
-    const s = document.createElement('span');
-    const img = document.createElement('img');
-    img.src = Arte.urlHeroi([id]); img.alt = ''; img.className = 'retrato';
-    s.append(img, ` ${CLASSES[id].nome}`);
-    $('lista-classes').appendChild(s);
-  }
+  const retrato = document.createElement('img');
+  retrato.src = Arte.urlHeroi(jogo.classes); retrato.alt = '';
+  const nomes = document.createElement('span');
+  nomes.textContent = jogo.classes.length ? jogo.classes.map((id) => CLASSES[id].nome).join(' + ') : 'Sem classe';
+  $('lista-classes').append(retrato, nomes);
+
   $('lista-atributos').innerHTML = '';
   for (const [k, nome] of Object.entries(NOMES_ATRIB)) {
-    const s = document.createElement('span');
-    s.textContent = `${nome}: ${Math.round(jogo.atrib[k])}`;
-    $('lista-atributos').appendChild(s);
+    const v = Math.round(jogo.atrib[k]);
+    const l = document.createElement('div');
+    l.className = 'atrib';
+    const n = document.createElement('span'); n.textContent = nome;
+    const val = document.createElement('span'); val.textContent = v;
+    val.className = v > 0 ? 'bom' : v < 0 ? 'ruim' : 'zero';
+    l.append(n, val);
+    $('lista-atributos').appendChild(l);
   }
+  desenharAbaLoja();
 }
 
 function previaOnda(n) {
