@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
-  <link rel="stylesheet" href="style.css?v=36-24">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <canvas id="jogo"></canvas>
@@ -33,7 +33,8 @@
       <div id="opcoes-classe" class="cartas"></div>
       <div class="rodape-inicio">
         <div id="resumo-classes" class="resumo"></div>
-        <div class="linha-perigo">
+        <button id="mais-opcoes" aria-expanded="false" aria-controls="ajustes-perigo btn-conquistas btn-som-config">Perigo, som e conquistas</button>
+        <div id="ajustes-perigo" class="linha-perigo">
           <span class="rotulo">Perigo</span>
           <div id="opcoes-perigo" class="perigos"></div>
           <span id="desc-perigo" class="dica"></span>
@@ -149,6 +150,6 @@
 
   <script src="src/arte.js?v=37-1"></script>
   <script src="src/som.js?v=33ca4aac"></script>
-  <script src="src/jogo.js?v=37-1"></script>
+  <script src="src/jogo.js?v=38"></script>
 </body>
 </html>
