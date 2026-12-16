@@ -529,6 +529,7 @@ function atualizarPoderes(dt, movendo) {
   if (movendo && classe('corredor') && jogo.corrida >= 5) {
     jogo.corrida = 0;
     rajada(jogo.jogador, 16, 8 + jogo.nivel);
+    Debug.evento('rajada do Corredor');
   }
   jogo.raios = jogo.raios.filter(r => (r.vida -= dt) > 0);
   jogo.campos = jogo.campos.filter(c => (c.vida -= dt) > 0);
@@ -911,6 +912,7 @@ function aplicarEfeito(efeito) {
 
 // ---------- fim de onda: níveis e loja ----------
 function fimDaOnda() {
+  Debug.evento(`fim da onda ${jogo.onda}`);
   // garantia: se algo não chegou a voar até o Brocolator, conta do mesmo jeito
   for (const g of jogo.gotas) { if (g.cura) curar(g.cura); else ganharSementes(g.valor); }
   jogo.gotas = [];
@@ -1567,6 +1569,7 @@ function semAcento(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 
 function fim(vitoria) {
   jogo.estado = 'fim';
+  Debug.evento(vitoria ? 'vitória' : 'derrota');
   Som.musica(false);
   Som.tocar(vitoria ? 'vitoria' : 'derrota');
   registrarRecorde(vitoria);
@@ -1615,6 +1618,7 @@ function ganharXP(n) {
     jogo.xp -= xpParaNivel(jogo.nivel);
     jogo.nivel++;
     jogo.niveisPendentes++;
+    Debug.evento(`subiu para o nível ${jogo.nivel}`);
     jogo.atrib.vidaMax += 1;
     jogo.jogador.vida += 1;
     texto(jogo.jogador.x, jogo.jogador.y - 40, 'NIVEL!', '#b6e67d', 18);
@@ -1666,7 +1670,10 @@ function pontoLonge(distMin = 300) {
   return { x, y };
 }
 
-function anunciar(texto, cor = '#ffcd75', sub = '') { jogo.anuncio = { texto, sub, cor, t: 2.6 }; }
+function anunciar(texto, cor = '#ffcd75', sub = '') {
+  jogo.anuncio = { texto, sub, cor, t: 2.6 };
+  Debug.evento(`anúncio: ${texto}${sub ? ' · ' + sub : ''}`);
+}
 
 function agendarPraga(id, x, y, limite = ondaInfo(jogo.onda).max) {
   const forte = PRAGAS[id].chefe || PRAGAS[id].elite;
@@ -1770,6 +1777,7 @@ function machucarJogador(dano) {
     jogo.cascaPronta = false;
     j.invuln = 0.6;
     texto(j.x, j.y - 30, 'CASCA!', '#ffcd75', 16);
+    Debug.evento(`Casca Grossa ignorou ${dano.toFixed(1)} de dano`);
     Som.tocar('acerto');
     return;
   }
@@ -1777,6 +1785,7 @@ function machucarJogador(dano) {
     jogo.defesa = 12;
     j.invuln = 0.6;
     texto(j.x, j.y - 30, 'BLOQUEIO!', '#73eff7', 16);
+    Debug.evento(`Guardião bloqueou ${dano.toFixed(1)} de dano`);
     return;
   }
   if (classe('orvalhista') && !jogo.defesa) {
@@ -1794,6 +1803,7 @@ function machucarJogador(dano) {
   j.invuln = 0.6;
   jogo.tremor = 0.2;
   texto(j.x, j.y - 30, `-${real.toFixed(1)}`, '#ff6b6b', 16);
+  Debug.evento(`levou ${real.toFixed(1)} de dano (${dano.toFixed(1)} antes da armadura)`);
   Som.tocar('dano');
   if (j.vida <= 0) fim(false);
 }
@@ -1837,6 +1847,7 @@ function praganMorre(e) {
   particulas(e.x, e.y, p.cor, p.chefe ? 60 : p.elite ? 35 : 10);
   Som.tocar(p.chefe || p.elite ? 'explosao' : 'morte');
   jogo.abates++;
+  if (p.elite || p.chefe) Debug.evento(`${p.nome} derrotada`);
   save.pragas++; // gravado no fim da onda
   if (save.pragas >= 500) conquistar('pragas500');
   if (p.elite) {
@@ -2624,6 +2635,7 @@ function desenhar() {
   }
 
   desenharHUD();
+  Debug.desenharMundo();
 }
 
 function barraPixel(x, y, w, h, frac, cor, clara, rotulo) {
@@ -2702,11 +2714,16 @@ function desenharHUD() {
 // ---------- laço principal ----------
 let ultimo = performance.now();
 function quadro(agora) {
-  const dt = Math.min(0.05, (agora - ultimo) / 1000);
+  const [vezes, dt] = Debug.passos(Math.min(0.05, (agora - ultimo) / 1000)); // com ?debug: congelar e velocidade
   ultimo = agora;
-  if (jogo && jogo.estado === 'jogando') atualizar(dt);
-  else if (jogo && jogo.estado === 'coletando') atualizarColeta(dt);
+  const t0 = performance.now();
+  for (let i = 0; i < vezes; i++) {
+    if (jogo && jogo.estado === 'jogando') atualizar(dt);
+    else if (jogo && jogo.estado === 'coletando') atualizarColeta(dt);
+  }
+  const t1 = performance.now();
   desenhar();
+  Debug.quadro(agora, t1 - t0, performance.now() - t1);
   requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
