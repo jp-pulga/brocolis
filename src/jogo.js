@@ -100,6 +100,7 @@ function carregarSave() {
       const inteiro = (v) => Number.isFinite(v) && v >= 0;
       if (inteiro(s.perigoMax)) o.perigoMax = Math.min(PERIGOS.length - 1, Math.floor(s.perigoMax));
       if (inteiro(s.perigo)) o.perigo = Math.floor(s.perigo);
+      if (Arte.cenarios.includes(s.ultimoCenario)) o.ultimoCenario = s.ultimoCenario;
       if (inteiro(s.pragas)) o.pragas = Math.floor(s.pragas);
       if (Array.isArray(s.classes)) o.classes = s.classes.filter((c) => typeof c === 'string');
       if (objeto(s.conquistas)) o.conquistas = s.conquistas;
@@ -416,7 +417,14 @@ let jogo;
 const teclas = new Set();
 
 function novoJogo() {
+  const opcoes = Arte.cenarios.filter(id => id !== save.ultimoCenario);
+  const cenario = opcoes[Math.floor(Math.random() * opcoes.length)];
+  save.ultimoCenario = cenario;
+  gravarSave();
+  chaoImg = null;
   jogo = {
+    cenario,
+    sementeTerreno: 1 + Math.floor(Math.random() * 2147483646),
     estado: 'jogando',
     onda: 1,
     tempoOnda: 0,
@@ -1974,7 +1982,7 @@ function desenhar() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
   bctx.imageSmoothingEnabled = false;
-  if (!chaoImg) chaoImg = Arte.chao(Math.ceil(MUNDO.w / ART), Math.ceil(MUNDO.h / ART));
+  if (!chaoImg) chaoImg = Arte.chao(Math.ceil(MUNDO.w / ART), Math.ceil(MUNDO.h / ART), jogo?.cenario, jogo?.sementeTerreno);
 
   // câmera
   const centro = jogo ? jogo.jogador : { x: MUNDO.w / 2 + Math.sin(t / 4) * 200, y: MUNDO.h / 2 };

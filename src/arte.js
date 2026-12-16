@@ -713,38 +713,156 @@ const Arte = (() => {
     ctx.fillRect(Math.round(cx - w / 2 + 1), cy - 1, w - 2, 1);
   }
 
-  // ---------- chão da horta (gerado uma vez) ----------
-  function chao(w, h) {
+  // ---------- terreno da partida ----------
+  const terrenos = {
+    horta: ['#805137', '#78492e', '#965b39', '#693e29', '#c08a60', '#384e32', '#649d42', '#b2ce62', '#fda18a', '#ffd465'],
+    clareira: ['#426143', '#39573f', '#527552', '#314e39', '#79935c', '#294a39', '#82ae51', '#c5da66', '#ffac57', '#ffda78'],
+    geada: ['#536987', '#617c99', '#7794af', '#445c79', '#a1c5da', '#344f69', '#87bfd1', '#d6faff', '#b5eaff', '#87d5ff'],
+    outono: ['#814333', '#904c32', '#ac6037', '#65322a', '#cd8350', '#68332c', '#d67c32', '#ffd060', '#ffbe42', '#ed712a'],
+    bosqueLunar: ['#393459', '#443c68', '#51487a', '#30294c', '#76659a', '#342751', '#9179cf', '#72dfeb', '#d899ff', '#76efff'],
+  };
+  const cenarios = Object.keys(terrenos);
+  function chao(w, h, cenario = 'horta', semente = 7) {
+    const [base, mancha, claro, escuro, pedra, sombraGrama, grama, ponta, petala, miolo] = terrenos[cenario];
     const c = document.createElement('canvas');
-    c.width = w; c.height = h;
+    c.width = w;
+    c.height = h;
     const x = c.getContext('2d');
-    let semente = 7;
-    const rnd = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
-    x.fillStyle = '#73492b'; x.fillRect(0, 0, w, h);
-    // sulcos de terra arada
-    for (let y = 6; y < h; y += 22) {
-      x.fillStyle = '#5a3a24'; x.fillRect(0, y, w, 5);
-      x.fillStyle = '#8a5a35'; x.fillRect(0, y - 1, w, 1);
+
+    const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+    x.fillStyle = base;
+    x.fillRect(0, 0, w, h);
+
+    if (cenario === 'horta') {
+      for (let j = 0; j < (w * h) / 950; j++) {
+        let u = (rnd() * w) | 0,
+          v = (rnd() * h) | 0;
+        x.fillStyle = rnd() < 0.5 ? '#885535' : mancha;
+        for (let k = 0; k < 5; k++)
+          x.fillRect(u + ((rnd() * 13) | 0), v + ((rnd() * 6) | 0), 5 + ((rnd() * 10) | 0), 2);
+      }
+      for (let y = 16; y < h; y += 31) {
+        for (let x0 = 10 + ((rnd() * 65) | 0); x0 < w; x0 += 65 + ((rnd() * 60) | 0)) {
+          for (let k = 0; k < 3; k++) {
+            let a = x0 + ((rnd() * 9) | 0),
+              b = y + 5 * k,
+              l = 14 + ((rnd() * 20) | 0);
+            x.fillStyle = '#70442e';
+            x.fillRect(a, b, l, 2);
+            x.fillStyle = '#955f3c';
+            x.fillRect(a + 2, b + 2, l - 4, 1);
+          }
+        }
+      }
+    } else {
+      for (let j = 0; j < (w * h) / 550; j++) {
+        let u = (rnd() * w) | 0,
+          v = (rnd() * h) | 0;
+        x.fillStyle = mancha;
+        x.fillRect(u, v, 14, 4);
+        x.fillRect(u + 3, v - 2, 8, 8);
+      }
     }
     // torrões e pedrinhas
-    for (let i = 0; i < w * h / 90; i++) {
-      const px = Math.floor(rnd() * w), py = Math.floor(rnd() * h), r = rnd();
-      x.fillStyle = r < 0.5 ? '#8a5a35' : r < 0.8 ? '#62402a' : '#a7845f';
+    for (let i = 0; i < (w * h) / 90; i++) {
+      const px = Math.floor(rnd() * w),
+        py = Math.floor(rnd() * h),
+        r = rnd();
+      x.fillStyle = r < 0.5 ? claro : r < 0.8 ? escuro : pedra;
       x.fillRect(px, py, r < 0.9 ? 1 : 2, 1);
     }
     // tufos de grama
-    for (let i = 0; i < w * h / 1100; i++) {
-      const px = Math.floor(rnd() * w), py = Math.floor(rnd() * h);
-      x.fillStyle = '#257179'; x.fillRect(px, py + 2, 5, 1);
-      x.fillStyle = '#38b764'; x.fillRect(px + 1, py, 1, 2); x.fillRect(px + 3, py, 1, 2); x.fillRect(px + 2, py - 1, 1, 3);
-      if (rnd() < 0.3) { x.fillStyle = '#a7f070'; x.fillRect(px + 2, py - 1, 1, 1); }
+    for (let i = 0; i < (w * h) / 1650; i++) {
+      const px = Math.floor(rnd() * w),
+        py = Math.floor(rnd() * h);
+      x.fillStyle = sombraGrama;
+      x.fillRect(px, py + 2, 5, 1);
+      x.fillStyle = grama;
+      x.fillRect(px + 1, py, 1, 2);
+      x.fillRect(px + 3, py, 1, 2);
+      x.fillRect(px + 2, py - 1, 1, 3);
+      if (rnd() < 0.3) {
+        x.fillStyle = ponta;
+        x.fillRect(px + 2, py - 1, 1, 1);
+      }
+    }
+
+    if (cenario === 'outono' || cenario === 'bosqueLunar') {
+      for (let j = 0; j < (w * h) / 2300; j++) {
+        let u = (rnd() * w) | 0,
+          v = (rnd() * h) | 0;
+        const p = (c, a, b, l, d) => {
+          x.fillStyle = c;
+          x.fillRect(u + a, v + b, l, d);
+        };
+        if (cenario === 'outono') {
+          p('#c7602f', 0, 0, 5, 3);
+          p('#ea9936', 1, -1, 3, 5);
+          p('#ffbf59', 0, 2, 3, 1);
+          p('#713524', -1, 3, 2, 1);
+        } else {
+          p('#bca7d5', 0, 0, 2, 4);
+          p('#8e65c2', -2, -1, 6, 2);
+          p('#c28fec', -1, -2, 4, 1);
+          p('#f4d3ff', 0, -1, 1, 1);
+        }
+      }
     }
     // florzinhas
-    for (let i = 0; i < w * h / 4000; i++) {
-      const px = Math.floor(rnd() * w), py = Math.floor(rnd() * h);
-      x.fillStyle = rnd() < 0.5 ? '#f4f4f4' : '#ff9fb0';
-      x.fillRect(px - 1, py, 3, 1); x.fillRect(px, py - 1, 1, 3);
-      x.fillStyle = '#ffcd75'; x.fillRect(px, py, 1, 1);
+    for (let i = 0; i < (w * h) / 2800; i++) {
+      const px = Math.floor(rnd() * w),
+        py = Math.floor(rnd() * h);
+      x.fillStyle = rnd() < 0.5 ? '#f4f4f4' : petala;
+      x.fillRect(px - 1, py, 3, 1);
+      x.fillRect(px, py - 1, 1, 3);
+      x.fillStyle = miolo;
+      x.fillRect(px, py, 1, 1);
+    }
+
+    if (cenario === 'horta') {
+      for (let j = 0; j < (w * h) / 6500; j++) {
+        let u = (rnd() * w) | 0,
+          v = (rnd() * h) | 0;
+        for (let k = 0; k < 2 + rnd() * 2; k++) {
+          const p = (c, a, b, l, d) => {
+            x.fillStyle = c;
+            x.fillRect(u + a, v + b, l, d);
+          };
+          p('#633923', -3, 1, 8, 2);
+          p('#a76940', -2, 3, 5, 1);
+          p('#42592d', 0, -1, 1, 3);
+          p('#528039', -3, -2, 3, 2);
+          p('#89af48', -3, -2, 2, 1);
+          p('#64963a', 1, -3, 3, 2);
+          p('#a2bf59', 2, -3, 2, 1);
+          p('#54792d', 1, -1, 2, 1);
+          u += 7 + ((rnd() * 5) | 0);
+          v += ((rnd() * 7) | 0) - 3;
+        }
+      }
+      for (let i = 0; i < (w + h) / 3; i++) {
+        let a = rnd() < 0.5,
+          u = a ? rnd() * w : rnd() * 10,
+          v = a ? rnd() * 10 : rnd() * h;
+        if (rnd() < 0.5) {
+          if (a) v = h - v;
+          else u = w - u;
+        }
+        u |= 0;
+        v |= 0;
+        x.fillStyle = '#50582e';
+        x.fillRect(u - 3, v, 8, 3);
+        for (let n = 0; n < 4; n++) {
+          x.fillStyle = ['#5c7636', '#78963e', '#456531'][n % 3];
+          x.fillRect(u - 3 + n * 2, v - ((rnd() * 3) | 0), 2, 4);
+        }
+        if (rnd() < 0.17) {
+          x.fillStyle = '#ffbe58';
+          x.fillRect(u, v - 2, 3, 2);
+          x.fillStyle = '#ffe7a0';
+          x.fillRect(u + 1, v - 3, 1, 2);
+        }
+      }
     }
     // cerca de madeira em volta
     const cerca = (px, py, horizontal) => {
@@ -757,5 +875,5 @@ const Arte = (() => {
     return c;
   }
 
-  return { PAL, SPR, ACESSORIOS, sprite, url, circuloCheio, anel, sombra, chao, feito, heroi, desenharHeroi, urlHeroi };
+  return { PAL, SPR, ACESSORIOS, sprite, url, circuloCheio, anel, sombra, cenarios, chao, feito, heroi, desenharHeroi, urlHeroi };
 })();
