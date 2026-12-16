@@ -71,27 +71,40 @@
     </div>
   </div>
 
-  <!-- Loja -->
-  <div id="tela-loja" class="tela oculta">
-    <div class="painel largo">
-      <div class="topo-loja">
-        <div><h2>Feira da Horta · próxima: onda <span id="loja-onda"></span></h2>
-        <p class="previa" id="loja-previa"></p><p class="nota" id="loja-nota"></p></div>
-        <div class="sementes"><img class="ic-semente" alt=""><span id="loja-sementes"></span></div>
+  <!-- Feira: uma tela própria, fora da arena (ofertas em cima, o que você tem embaixo, atributos à direita) -->
+  <div id="tela-loja" class="tela feira oculta">
+    <div class="toldo"></div>
+    <div class="feira-corpo">
+      <div class="feira-esq">
+        <div class="feira-topo">
+          <h2>Feira da Horta · onda <span id="loja-vencida"></span> vencida</h2>
+          <div class="sementes"><img class="ic-semente" alt="sementes"><span id="loja-sementes"></span></div>
+          <button id="btn-rerolar">Trocar · <span id="custo-rerolar"></span></button>
+        </div>
+        <p class="nota" id="loja-nota"></p>
+        <div id="itens-loja" class="cartas"></div>
+        <div class="linha-baixo">
+          <div class="caixa"><h3>Itens</h3><div id="lista-itens" class="grade"></div></div>
+          <div class="caixa"><h3>Armas (<span id="qtd-armas"></span>/6)</h3><div id="lista-armas" class="grade"></div></div>
+        </div>
       </div>
-      <div id="itens-loja" class="cartas"></div>
-      <div class="rodape-loja">
-        <button id="btn-rerolar">Trocar itens · <span id="custo-rerolar"></span></button>
-        <button id="btn-proxima" class="primario">Próxima onda ▶</button>
-      </div>
-      <div class="colunas">
-        <div><h3>Armas (<span id="qtd-armas"></span>/6)</h3><div id="lista-armas" class="lista"></div></div>
-        <div><h3>Itens</h3><div id="lista-itens" class="lista"></div></div>
-        <div><h3>Atributos</h3><div id="lista-atributos" class="lista"></div></div>
-        <div><h3>Conjuntos de armas</h3><div id="lista-conjuntos" class="lista"></div></div>
-        <div><h3>Classes</h3><div id="lista-classes" class="lista"></div></div>
+      <div class="feira-dir">
+        <div class="caixa rola">
+          <div id="lista-classes" class="quem"></div>
+          <div class="abas">
+            <button id="aba-atributos" class="mini">Atributos</button>
+            <button id="aba-conjuntos" class="mini">Conjuntos</button>
+          </div>
+          <div id="lista-atributos"></div>
+          <div id="lista-conjuntos"></div>
+        </div>
+        <div class="ir">
+          <p class="previa">Onda <span class="loja-onda"></span> · <span id="loja-previa"></span></p>
+          <button id="btn-proxima" class="primario">Ir · onda <span class="loja-onda"></span> ▶</button>
+        </div>
       </div>
     </div>
+    <div id="balao" class="balao oculta"></div>
   </div>
 
   <!-- Pausa -->

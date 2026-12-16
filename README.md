@@ -23,7 +23,7 @@ elas são fortes. Cada praga estreia numa onda (lagarta na 2, lesma na 4, besour
 - **Elite** (ondas 8 e 12): Lesma Gigante (invoca pulgões) e Besouro Blindado (atira em leque). Largam muitas sementes e um tomate.
 - **Final** (onda 15): a Lagarta-Rainha.
 
-A loja mostra o que vem na próxima onda.
+A feira mostra o que vem na próxima onda.
 
 **Perigo** (tabela `PERIGOS`): seis níveis, de 0 a 5, escolhidos na tela inicial. Cada um multiplica a vida, o dano,
 a velocidade e o ritmo das pragas; do 3 em diante as elites têm mais vida, e no 5 vêm duas Rainhas.
@@ -33,6 +33,10 @@ Vencer num nível libera o seguinte.
 A cada cinco a Rainha volta, 60% mais forte; no meio do caminho há hordas e elites.
 
 ## Feira da Horta
+
+Entre as ondas o Brocolator sai da arena e vai para a feira, uma tela própria: as quatro ofertas em cima,
+os seus itens e armas em quadradinhos embaixo, os atributos e os conjuntos numa coluna à direita e, no canto,
+o botão de ir para a próxima onda. Tocar numa arma sua abre **Juntar** e **Vender**; tocar num item mostra o que ele faz.
 
 - **Travar:** a oferta travada não sai quando você troca os itens e volta na feira seguinte.
 - **Juntar:** duas armas iguais do mesmo nível viram uma, um nível acima (até IV), e liberam um espaço.

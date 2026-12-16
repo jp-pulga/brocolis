@@ -82,12 +82,9 @@ button.primario, #btn-jogar { background: var(--verde); color: var(--contorno);
 .so-toque { display: none; }
 @media (pointer: coarse) { .so-teclado { display: none; } .so-toque { display: block; } }
 
-.topo-loja, .rodape-loja { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.topo-loja h2 { margin: 0; text-align: left; }
+.rodape-loja { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sementes { font-size: 16px; color: var(--amarelo); display: flex; align-items: center; gap: 8px; }
 .sementes img { height: 24px; }
-.colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-@media (max-width: 640px) { .colunas { grid-template-columns: 1fr; } }
 .lista { display: flex; flex-wrap: wrap; gap: 6px; font-size: 19px; text-align: left; }
 .lista span { background: var(--carta); padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; }
 .lista img { height: 18px; }
@@ -113,8 +110,6 @@ h3.centro { text-align: center; margin-top: 18px; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
 .etiqueta { font-size: 17px; line-height: 1; padding: 2px 6px; color: var(--cor); border: 2px solid var(--cor); background: var(--contorno); white-space: nowrap; }
 .lista .etiqueta { padding: 1px 5px; }
-.lista .conjunto { color: var(--texto-suave); }
-.lista .conjunto.ativo { color: var(--texto); }
 /* o resumo e o botão Jogar ficam à vista mesmo quando a lista de classes rola */
 .rodape-inicio { position: sticky; bottom: -24px; background: var(--painel); padding: 10px 0 24px; margin-bottom: -24px; }
 .rodape-inicio .resumo { margin-bottom: 10px; }
@@ -160,6 +155,96 @@ button.mini.escolhido { background: var(--amarelo); color: var(--contorno); box-
 .aviso-conquista b { display: block; font-family: var(--titulo); font-weight: normal; font-size: 10px; line-height: 1.6; color: var(--amarelo); }
 .aviso-conquista span { font-size: 19px; }
 
+/* ===== feira: uma tela própria, fora da arena ===== */
+.tela.feira { display: grid; grid-template-rows: auto 1fr; align-items: stretch; justify-content: stretch;
+  padding: 0; background: var(--contorno); overflow: hidden; }
+.tela.feira.oculta { display: none; }
+/* chão de terra batida em xadrez de pixel */
+.feira::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .5;
+  background-image: linear-gradient(45deg, #20243a 25%, transparent 25%, transparent 75%, #20243a 75%),
+    linear-gradient(45deg, #20243a 25%, transparent 25%, transparent 75%, #20243a 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+/* toldo listrado da barraca, com a barra em ondas */
+.toldo { height: 28px; border-bottom: 4px solid var(--contorno); position: relative;
+  background: repeating-linear-gradient(90deg, var(--verde) 0 32px, var(--texto) 32px 64px);
+  box-shadow: inset 0 -8px 0 rgba(26, 28, 44, .22); animation: toldo-desce .35s steps(5) both; }
+.toldo::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; margin-top: 4px;
+  background: radial-gradient(circle at 16px 0, var(--verde) 0 12px, transparent 12.5px) 0 0 / 64px 12px repeat-x,
+    radial-gradient(circle at 48px 0, var(--texto) 0 12px, transparent 12.5px) 0 0 / 64px 12px repeat-x; }
+@keyframes toldo-desce { from { transform: translateY(-48px); } }
+@keyframes feira-chega { from { opacity: 0; transform: translateY(12px); } }
+.feira-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 26px 20px 16px;
+  min-height: 0; max-width: 1400px; width: 100%; margin: 0 auto; animation: feira-chega .3s steps(4) .15s both; }
+@media (prefers-reduced-motion: reduce) { .toldo, .feira-corpo { animation: none; } }
+.feira-esq { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.feira-topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.feira-topo h2 { margin: 0; text-align: left; flex: 1; }
+.feira-topo .sementes { font-size: 18px; background: var(--carta); border: 4px solid #566c86; padding: 8px 12px; }
+.feira .nota { margin: 0; }
+.feira .cartas { flex-wrap: nowrap; margin: 0; align-items: stretch; }
+.feira .carta { flex: 1 1 0; width: auto; min-width: 0; }
+.caixa { background: var(--painel); border: 4px solid var(--contorno); padding: 12px 14px;
+  box-shadow: inset 4px 4px 0 #566c86, inset -4px -4px 0 var(--painel-escuro); }
+.caixa h3 { margin: 0 0 10px; }
+.linha-baixo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* o que você tem: um quadradinho por arma ou item, com a borda na cor da raridade */
+.grade { display: flex; flex-wrap: wrap; gap: 8px; font-size: 20px; color: var(--texto-suave); }
+button.slot { width: 56px; height: 56px; min-height: 0; background: var(--carta); border: 4px solid #566c86; position: relative;
+  display: grid; place-items: center; padding: 0; box-shadow: none; }
+.slot img { width: 36px; height: 36px; object-fit: contain; }
+.slot.vazio { border-style: dashed; opacity: .5; }
+.slot .qtd { position: absolute; right: 2px; bottom: 0; font-family: var(--corpo); font-size: 18px; text-shadow: 2px 2px 0 var(--contorno); }
+.slot .nv { position: absolute; left: 3px; top: 1px; font-size: 8px; }
+.slot.aberto { outline: 4px solid var(--amarelo); }
+/* balão de uma arma ou item que você tem (juntar, vender, o que faz) */
+.balao { position: fixed; z-index: 30; background: var(--carta); border: 4px solid var(--amarelo); padding: 10px 12px; width: 250px;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, .45); text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.balao.oculta { display: none; }
+.balao .tipo { font-size: 8px; }
+.balao .nome { font-size: 11px; line-height: 1.5; color: var(--amarelo); }
+.balao .desc { font-size: 20px; color: var(--texto-suave); }
+.balao .acoes { display: flex; gap: 6px; }
+.balao .acoes button { flex: 1; }
+/* coluna da direita: quem você é, atributos ou conjuntos, e a saída para a próxima onda */
+.feira-dir { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.feira-dir .caixa.rola { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; text-align: left; }
+.quem { display: flex; align-items: center; gap: 8px; font-size: 20px; margin-bottom: 8px; }
+.quem img { height: 36px; }
+.abas { display: flex; gap: 6px; margin-bottom: 10px; }
+.abas button { flex: 1; }
+.atrib { display: flex; justify-content: space-between; gap: 8px; font-size: 21px; padding: 2px 0; border-bottom: 2px solid var(--painel-escuro); }
+.atrib:last-child { border-bottom: 0; }
+.atrib .zero { color: var(--texto-suave); }
+.conj { font-size: 19px; padding: 3px 0; color: var(--texto-suave); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.conj.ativo { color: var(--texto); }
+.ir { display: flex; flex-direction: column; gap: 6px; }
+.ir .previa { margin: 0; font-size: 20px; }
+.ir button { font-size: 14px; padding: 16px 12px; width: 100%; }
+
+/* feira em tela estreita: uma coluna só, que rola inteira; a saída fica presa embaixo */
+@media (max-width: 760px) {
+  .feira-corpo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; padding: 22px 8px 8px; gap: 8px;
+    overflow: auto; overscroll-behavior: contain; }
+  .feira-esq { overflow: visible; gap: 8px; }
+  .feira-dir { display: contents; } /* a caixa e a saída entram direto na coluna, para a saída grudar no pé da tela */
+  .feira .cartas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .linha-baixo { grid-template-columns: 1fr; gap: 8px; }
+  button.slot { width: 48px; height: 48px; }
+  .feira-dir .caixa.rola { overflow: visible; flex: none; }
+  .ir { position: sticky; bottom: -8px; z-index: 1; background: var(--contorno); padding: 6px 0 8px; }
+  .feira-topo { gap: 8px; }
+  .feira-topo h2 { font-size: 12px; flex-basis: 100%; }
+  .feira-topo .sementes { flex: 1; }
+}
+/* feira no celular deitado: as duas colunas ficam, mais apertadas */
+@media (max-height: 520px) and (min-width: 761px) {
+  .feira-corpo { grid-template-columns: minmax(0, 1fr) 240px; padding: 22px 8px 8px; gap: 8px; }
+  .feira-esq, .feira-dir { gap: 8px; }
+  .caixa { padding: 8px 10px; }
+  button.slot { width: 48px; height: 48px; }
+  .ir button { padding: 12px; }
+}
+
 /* ===== celular ===== */
 
 /* botões de som e pausa por cima da arena: só em aparelho de toque (body.toque) e durante a onda (body.na-onda) */
@@ -193,8 +278,7 @@ body.toque.na-onda .hud-botoes { display: flex; }
   .resumo { padding: 6px 8px; font-size: 18px; }
   .resumo-titulo { font-size: 9px; }
 
-  /* feira: sementes ao lado do título, botões lado a lado ocupando a largura */
-  .topo-loja { flex-wrap: nowrap; align-items: flex-start; }
+  /* botões lado a lado ocupando a largura */
   .rodape-loja { flex-wrap: nowrap; gap: 8px; }
   .rodape-loja button { flex: 1; padding: 10px 6px; font-size: 10px; line-height: 1.4; }
   .previa { font-size: 19px; }
