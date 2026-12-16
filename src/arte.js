@@ -181,6 +181,33 @@ const Arte = (() => {
     tomate: ['..G..', '.kGk.', 'krwrk', 'krrrk', 'korok', '.kkk.'],
     aviso: ['r.....r', '.r...r.', '..r.r..', '...r...', '..r.r..', '.r...r.', 'r.....r'],
     // ---------- armas (ícones que orbitam o brócolis e aparecem na loja) ----------
+    arma_machado: ['...kkkkk', '.kkkTwwk', '.kTTTssk', '.kkTkssk', 'kkTkkksk', 'kTkk.kkk', 'kkk.....'],
+    arma_garfo: ['kkkkkkk', 'ksksksk', 'ksksksk', 'ksssssk', 'kkkTkkk', '..kTk..', '..ktk..', '..ktk..', '..kkk..'],
+    arma_cipo: ['.kkkkkk.', 'kkGGGGkk', 'kGkkklGk', 'kGkGGkGk', 'kGkkGGkk', 'kkGkkkk.', 'kkTk....', 'kTkk....', 'kkk.....'],
+    arma_tesoura: ['kkk..kkk.', 'kwkkkkwk.', 'kkskkskk.', '.kksskk..', '.kkTykk..', 'kkrkkrkkk', 'krkrkrkrk', 'kkrkkkrkk', '.kkk.kkk.'],
+    arma_coco: ['..kkkkkk.', '.kkTTTTkk', '.kTtTttTk', '.kTttettk', '.kttttekk', '.kkTkkkk.', 'kkTkk....', 'kTkk.....', 'kkk......'],
+    arma_luvas: ['.kkkkkkkk.', 'kkllkkllkk', 'klGGllGGlk', 'kGGGlGGGlk', 'kkGGkkGGkk', '.kYYkkYYk.', '.kkkkkkkk.'],
+    arma_azeitona: ['kkk..kkk', 'kTkkkkTk', 'kTyyyyTk', 'kkTkkTkk', '.kkTtkk.', '..kTkk..', '..ktk...', '..kkk...'],
+    arma_banana: ['.....kkk', '....kktk', '...kkyyk', '..kkyyYk', 'kkkyyYkk', 'kyyyyYk.', 'ktYYYkk.', 'kkkkkk..'],
+    arma_lentilha: ['.kkkkkkk.', 'kkGGGGGkk', 'kGylylyGk', 'kkGGGGGkk', '.kktktkk.', '.ktkkktk.', '.kkk.kkk.'],
+    arma_melancia: ['..kkkkkk.', '.kkGGGGkk', 'kkGlGlGrk', 'kGlGlGrrk', 'kGlGlGerk', 'kkGGGGrkk', '.kTkkTkk.', '.kkkkkk..'],
+    arma_aspargo: ['...kkk...', '...kGkk..', '..kklGkk.', 'kkksklGkk', 'kyyTTTTyk', 'kkksklGkk', '..kklGkk.', '...kGkk..', '...kkk...'],
+    arma_tomate: ['..kkkkk..', '.kkGkGkk.', 'kkrrGrrkk', 'krwnrrrok', 'krrrrrrok', 'korrrookk', 'kkooookk.', '.kkkkkk..'],
+    arma_cogumelo: ['..kkkkk..', '.kkPPPkk.', 'kkPwwPPkk', 'kPqPPPwPk', 'kPPwPPPPk', 'kkkwskkkk', '..kwwk...', '..kkkk...'],
+    arma_hortela: ['....kkkk', '...kkcck', 'kkkkclck', 'kGGclGck', 'kGlGGckk', 'kkGGckk.', '.kkGkk..', '..kkk...'],
+    arma_fantasma: ['...kkk...', '.kkkYkkkk', '.kYkYYkYk', '.kYyyYYkk', '.kkrrrkk.', 'kkrnrkk..', 'krrokk...', 'kokkk....', 'kkk......'],
+    arma_limao: ['....kkkk', '..kkkGlk', '.kkyyGkk', 'kkywyYyk', 'kyywyyyk', 'kyYyyYkk', 'kkYYYkk.', '.kkkkk..'],
+    arma_cebola: ['..kkkkk.', '..kGkGk.', '..kkGkk.', '.kkqPqkk', 'kkqPqPPk', 'kqPqPPpk', 'kPqPPppk', 'kkppppkk', '.kkkkkk.'],
+    arma_solar: ['..kkkkk..', '.kkykykk.', 'kkyyyyykk', 'kyyTttyyk', 'kkyttyykk', 'kkkyyykk.', 'kGkkGkGk.', 'kkGGGkkk.', '.kkkkk...'],
+    arma_colmeia: ['..kkkk..', '.kkTTkk.', '.kyyyyk.', '.kkYYYkk', 'kkyyyyyk', 'kyyeeyYk', 'kkYYYYkk', '.kkyykk.', '..kkkk..'],
+    arma_bobina: ['..kkkk..', '.kkcckk.', '.kcCcck.', '.kksskk.', '.kYYYYk.', '.kkTTkk.', 'kkYYYYkk', 'kssSSSSk', 'kkkkkkkk'],
+    arma_minhoca: ['.....kkk.', '....kkskk', '.kkkkPrCk', 'kksskPrPk', 'kPnPPsskk', 'kkPPpkkk.', '.kkkkk...'],
+    arma_carnivora: ['..kkkkk.', '.kkrrrkk', 'kkrrwwwk', 'krrokkkk', 'krrowkwk', 'kkrrrrrk', '.kkGklGk', '.kGGGkkk', '.kkkkk..'],
+    arma_batata: ['.....kkk', '....kkYk', '..kkktkk', '.kkTTtkk', 'kkTyTTTk', 'kTTtTTtk', 'kTTTTttk', 'kkttttkk', '.kkkkkk.'],
+    arma_vampiro: ['...kkk...', '..kkskk..', '.kkwwwkk.', 'kkwwswwkk', 'kpwrwrrpk', 'kppwwwppk', 'kkpwkwpkk', '.kkkkkkk.'],
+    arma_trevo: ['.kkkkkkkk.', 'kkllkkllkk', 'klGGllGGlk', 'kkGGGGGkkk', 'kkllGGllkk', 'klGGGlGGlk', 'kkGGkGGkkk', '.kkkGkkk..', '...kkk....'],
+    arma_espinhos: ['..kkkkk..', '..kwklk..', 'kkklGGkkk', 'kwkGlGkwk', 'klGGlGGGk', 'kkkGlGkkk', '..kGGGk..', '..kkkkk..'],
+    arma_orbital: ['..kkkk..', '.kknnkk.', 'kknPPnkk', 'knPyyPnk', 'knPyyPnk', 'kknPPnkk', '.kknnkk.', '..kkkk..'],
     arma_ervilha: ['.kkkkkk.', 'kGlGlGlk', 'kGGGGGGk', '.kkkkkk.'],
     arma_cenoura: [
       '.....GkG',
@@ -500,6 +527,20 @@ const Arte = (() => {
   // Cada classe tem a sua peça, num lugar diferente do corpo, para poderem ser combinadas.
   // x, y: posição em relação ao canto do sprite do brócolis · atras: desenhada antes dele
   const ACESSORIOS = {
+    enxertador: { x: -6, y: 4, linhas: SPR.arma_tesoura },
+    monocultor: { x: 14, y: 4, linhas: SPR.arma_nabo },
+    ramalhudo: { x: -6, y: -2, linhas: SPR.arma_cipo },
+    polinizador: { x: 14, y: 4, linhas: SPR.arma_orbital },
+    espantalho: { x: -6, y: 4, linhas: SPR.arma_coco },
+    corredor: { x: 14, y: -2, linhas: SPR.arma_luvas },
+    apicultor: { x: -6, y: 4, linhas: SPR.arma_colmeia },
+    composteiro: { x: 14, y: 4, linhas: SPR.arma_cogumelo },
+    estoqueiro: { x: -6, y: -2, linhas: SPR.arma_milho },
+    orvalhista: { x: 14, y: 4, linhas: SPR.arma_hortela },
+    cacto: { x: -6, y: 4, linhas: SPR.arma_espinhos },
+    mascate: { x: 14, y: -2, linhas: SPR.arma_trevo },
+    pararaios: { x: -6, y: 4, linhas: SPR.arma_limao },
+    noturno: { x: 14, y: 4, linhas: SPR.arma_vampiro },
     inventor: { x: -4, y: 6, linhas: [ // chave de boca
       '.k.k.',
       'ksksk',
@@ -592,6 +633,10 @@ const Arte = (() => {
   // o ícone de loja das estruturas é o próprio desenho delas
   for (const id of ['girassol', 'ardida', 'morteiro', 'hortela', 'canteiro']) SPR['item_' + id] = SPR['est_' + id];
   SPR.item_abelha = SPR.est_abelha_0;
+  SPR.tiro_colmeia = SPR.est_abelha_0;
+  SPR.tiro_lentilha = SPR.tiro_ervilha;
+  SPR.tiro_aspargo = ["...l", "..G.", ".G..", "T..."];
+  SPR.tiro_azeitona = [".kk.", "klGk", "kGgk", ".kk."];
 
   // a rainha é a lagarta recolorida (laranja e vermelha)
   for (const q of [0, 1]) SPR['rainha_' + q] = SPR['lagarta_' + q].map((l) => l.replace(/Y/g, 'r').replace(/y/g, 'Y').replace(/L/g, 'y'));

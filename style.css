@@ -343,3 +343,18 @@ body.toque.na-onda .hud-botoes { display: flex; }
 .volume input[type=range]::-moz-range-thumb { width: 14px; height: 20px; border-radius: 0;
   background: var(--amarelo); border: 3px solid var(--contorno); box-shadow: inset -3px -3px 0 var(--laranja); }
 @media (max-width: 640px) { .volume { grid-template-columns: 76px 1fr 44px; gap: 8px; } }
+
+#filtros-classe { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#opcoes-classe { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(106px, 100%), 1fr)); gap: 8px; }
+#opcoes-classe .classe { min-width: 0; width: auto; gap: 4px; padding: 5px; align-items: center; text-align: center; }
+#opcoes-classe .icone, #opcoes-classe .icone img { height: 56px; }
+#opcoes-classe .nome { font: 21px var(--corpo); }
+#opcoes-classe .tipo, #opcoes-classe .desc:empty { display: none; }
+#opcoes-classe .nome { overflow-wrap: anywhere; }
+@media (min-width: 801px) and (max-height: 880px) {
+  #logo-heroi { width: 64px; height: 56px; }
+  #tela-inicio p, #tela-inicio h3, #tela-inicio h1 { margin: 4px 0; }
+}
+@media (max-height: 650px) and (min-width: 901px), (max-height: 640px) and (orientation: portrait) {
+  #tela-inicio .rodape-inicio { position: static; }
+}

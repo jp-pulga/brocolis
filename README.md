@@ -35,14 +35,14 @@ A cada cinco a Rainha volta, 60% mais forte; no meio do caminho há hordas e eli
 
 ## Feira da Horta
 
-Entre as ondas o Brocolator sai da arena e vai para a feira, uma tela própria: as quatro ofertas em cima,
+Entre as ondas o Brocolator sai da arena e vai para a feira, uma tela própria: as quatro ofertas (três para o Mascate) em cima,
 os seus itens e armas em quadradinhos embaixo, os atributos e os conjuntos numa coluna à direita e, no canto,
 o botão de ir para a próxima onda. Tocar numa arma sua abre **Juntar** e **Vender**; tocar num item mostra o que ele faz.
 
 - **Travar:** a oferta travada não sai quando você troca os itens e volta na feira seguinte.
 - **Juntar:** duas armas iguais do mesmo nível viram uma, um nível acima (até IV), e liberam um espaço.
-  Com os 6 espaços cheios, comprar uma arma igual a uma que você tem junta na hora.
-- **Vender:** devolve 35% do preço base da arma. Não dá para vender a última.
+  Com os espaços cheios, comprar uma arma igual a uma que você tem junta na hora.
+- **Vender:** devolve 35% do preço base da arma. O Mascate recupera o que pagou pelas armas compradas. Não dá para vender a última.
 - **Raridade** (Comum, Incomum, Raro, Lendário): vale para os itens, para as melhorias de nível e para o nível
   das armas oferecidas (I a IV). A chance de sair coisa melhor cresce com a onda e com a Sorte (`chancesRaridade`).
   A raridade multiplica o efeito e o preço dos itens de atributo.
@@ -92,7 +92,7 @@ Dano %; estrutura não dá crítico nem rouba vida. Agulha de Cacto e Fermento v
 ## Progresso
 
 O progresso fica no navegador (`localStorage`, chave `brocolator-progresso`): conquistas, recordes por
-combinação de classes, Perigo liberado e a última escolha de classes. A tela **Conquistas** mostra tudo e
+classe, Perigo liberado e a última classe escolhida. A tela **Conquistas** mostra tudo e
 tem o botão para apagar. Cada conquista (tabela `CONQUISTAS`) libera uma coisa:
 
 | Conquista | Como | Libera |
@@ -110,39 +110,58 @@ tem o botão para apagar. Cada conquista (tabela `CONQUISTAS`) libera uma coisa:
 
 ## Classes
 
-**Classes do Brocolator** (tabela `CLASSES`): na tela inicial dá para combinar quantas quiser, ou nenhuma.
-Os bônus e as penalidades somam, a arma inicial é a da primeira classe escolhida e cada classe além da
-primeira deixa a feira 10% mais cara (`PRECO_POR_CLASSE_EXTRA`).
+Escolha uma das 24 classes antes de jogar. A classe fica fixa até o fim da partida, inclusive no modo infinito.
+Os filtros separam Ataque, Sobrevivência, Economia e Engenho. Capinador e Feirante continuam ligados às conquistas.
+Se o progresso antigo tiver várias classes, vale a primeira válida e liberada. Os recordes antigos continuam visíveis.
+Sem escolha salva, o jogo começa com o Jardineiro.
 
-| Classe | Efeito | Arma inicial |
+| Classe | Habilidade | Limitação | Arma inicial |
+| --- | --- | --- | --- |
+| Jardineiro | Cura 2 de vida a cada 20 sementes coletadas | −10% de dano | Atirador de Ervilha |
+| Ceifador | Cada 5º golpe é crítico | −4 de vida máxima | Foice de Colheita |
+| Semeador | Cada 4º disparo sai em dobro | −40 de alcance | Pipoqueira |
+| Guardião | Bloqueia um golpe a cada 12 s | −15% de velocidade | Bafo de Alho |
+| Catador | Coleta de longe e ganha 1 de vida máxima a cada 40 sementes coletadas | −15% de velocidade de ataque | Ímã de Sementes |
+| Pimenteiro | Críticos incendeiam pragas próximas | −3 de vida máxima | Pimenta Ardida |
+| Artilheiro | Explosões têm raio 35% maior | −20% de velocidade de ataque | Abóbora Explosiva |
+| Inventor | Começa com um Girassol e ganha 5 de engenho por estrutura | −25% de dano das armas | Bobina de Cobre |
+| Capinador | Cura 1 ao atingir 3 pragas no mesmo golpe | Só usa armas corpo a corpo | Enxada |
+| Feirante | Primeira compra de cada feira pela metade do preço | −15% de dano | Atirador de Ervilha |
+| Enxertador | Combinar armas dá +3% de dano permanente | Só 4 espaços de arma | Lança de Cenoura |
+| Monocultor | A arma inicial sobe de nível nas ondas 4, 8 e 12. +120% de velocidade de ataque | Só pode usar essa arma | Porrete de Nabo |
+| Ramalhudo | Até 9 armas. Começa com duas | −4% de dano por arma equipada | Atirador de Ervilha |
+| Polinizador | Acertar uma praga marca outra próxima para receber metade do dano | −20% de dano direto | Bumerangue de Banana |
+| Espantalho | Parado por 1 s, ganha 6 de armadura e dobra o raio das auras | −25% de dano em movimento | Bafo de Alho |
+| Corredor | A cada 5 s correndo, solta uma rajada circular | Perde a carga ao parar | Lança de Cenoura |
+| Apicultor | Cada estrutura gera uma abelha que persegue pragas | Só 3 espaços de arma | Colmeia |
+| Composteiro | Cada 10 pragas envenenadas rendem 3 sementes extras | Itens custam 15% a mais | Cogumelo Venenoso |
+| Estoqueiro | Cada 20 sementes guardadas dão +5% de dano, até +50% | −20% de dano base | Pipoqueira |
+| Orvalhista | Congela as pragas ao redor ao perder vida, a cada 5 s | −20% de velocidade de ataque | Hortelã Glacial |
+| Cacto | Devolve 3 vezes a armadura em dano de área ao ser atingido. Começa com 4 de armadura | Sem regeneração passiva | Espinhos de Cacto |
+| Mascate | Primeira troca de ofertas grátis. Revenda pelo preço cheio da compra | Só 3 ofertas por vez | Bumerangue de Banana |
+| Para-raios | Raios saltam para mais uma praga por estrutura, até 4 extras | −35% de dano não elétrico | Bobina de Cobre |
+| Noturno | Abaixo de meia vida, dobra a velocidade de ataque e ganha 8% de roubo de vida | Curas só alcançam 60% da vida máxima | Foice de Colheita |
+
+O Ímã de Sementes é uma variante do Atirador de Ervilha e pode ser combinado com ele.
+O bônus de coleta pertence ao Catador e continua ativo se vender o ímã.
+A Foice e o Porrete podem ser armas iniciais antes de suas conquistas liberarem a compra na feira.
+
+## Armas e conjuntos
+
+Há 36 armas e sete conjuntos. A maioria das classes tem seis espaços.
+Quando há uma arma equipada elegível para fusão, cada sorteio de arma tem 30% de chance de priorizar uma cópia do mesmo nível.
+Cada arma conta para todos os conjuntos indicados na feira. Os bônus começam em duas armas e param de crescer em seis.
+Aumentar o nível de uma arma melhora seu dano sem aumentar a quantidade de peças do conjunto.
+
+| Conjunto | Armas | Bônus com 2 / 3 / 4 / 5 / 6 |
 | --- | --- | --- |
-| Jardineiro | +4 Vida máx., +2 Regeneração, −10% Dano | Atirador de Ervilha |
-| Ceifador | +20% Dano, +5% Crítico, −4 Vida máx. | Lança de Cenoura |
-| Semeador | +20% Vel. ataque, −40 Alcance | Pipoqueira |
-| Guardião | +3 Armadura, +3 Vida máx., −10% Velocidade | Bafo de Alho |
-| Catador | +60 Coleta, +15 Sorte, −10% Vel. ataque | Atirador de Ervilha |
-| Pimenteiro | +4% Roubo de vida, +10% Dano, −3 Vida máx. | Pimenta Ardida |
-| Artilheiro | +60 Alcance, +8% Crítico, −12% Vel. ataque | Abóbora Explosiva |
-| Inventor | +30% Engenho, −15% Dano; começa com uma Sentinela Girassol | Atirador de Ervilha |
-| Capinador (conquista) | +3% Roubo de vida, +1 Armadura, −30 Alcance | Enxada |
-| Feirante (conquista) | +20 Sorte, +2 Vida máx., −8% Dano, feira 10% mais barata | Atirador de Ervilha |
-
-Cada classe tem a sua arte: uma peça que o Brocolator veste (chapéu de palha, foice, girassol, escudo,
-cesto, lenço, óculos, chave de boca, galochas, avental). Cada peça fica num lugar do corpo, então dá para combinar todas; elas aparecem nas
-cartas, no Brocolator da tela inicial e dentro do jogo. Os desenhos estão em `ACESSORIOS`, em `src/arte.js`.
-
-**Classes das armas** (tabela `CLASSES_ARMA`): cada arma tem uma ou duas classes e conta para todas.
-Com 2 ou mais armas da mesma classe o conjunto dá bônus, que cresce até 6 armas. Subir o nível de uma arma
-não conta como arma a mais. A feira mostra as classes de cada arma e os conjuntos ativos.
-
-| Classe | Armas | Bônus com 2 / 3 / 4 / 5 / 6 |
-| --- | --- | --- |
-| Grão | Atirador de Ervilha, Pipoqueira, Foice de Colheita | +6 / 12 / 18 / 24 / 30% Vel. ataque |
-| Raiz | Lança de Cenoura, Bafo de Alho, Enxada | +1 / 2 / 3 / 4 / 5 Armadura |
-| Tempero | Pimenta Ardida, Bafo de Alho | +5 / 10 / 15 / 20 / 25% Dano |
-| Perfurante | Lança de Cenoura, Pimenta Ardida | +20 / 40 / 60 / 80 / 100 Alcance |
-| Estouro | Pipoqueira, Abóbora Explosiva, Porrete de Nabo | +4 / 8 / 12 / 16 / 20% Crítico |
-| Lâmina | Enxada, Foice de Colheita, Porrete de Nabo | +1 / 2 / 3 / 4 / 5% Roubo de vida |
+| Engenharia | Colmeia, Bobina de Cobre, Minhoca Mecânica, Planta Carnívora, Batata Explosiva | +10 / 20 / 30 / 40 / 50 Engenho % |
+| Grão | Estilingue de Azeitona, Metralhadora de Lentilha, Canhão de Melancia, Girassol Solar, Trevo Dourado, Flor Orbital, Foice de Colheita, Atirador de Ervilha, Pipoqueira | +6 / 12 / 18 / 24 / 30 Vel. ataque % |
+| Raiz | Machado de Madeira, Martelo de Coco, Luvas de Espinho, Cebola Tóxica, Espinhos de Cacto, Enxada, Lança de Cenoura, Bafo de Alho | +1 / 2 / 3 / 4 / 5 Armadura |
+| Tempero | Cogumelo Venenoso, Hortelã Glacial, Pimenta Fantasma, Limão Elétrico, Cebola Tóxica, Alho Vampiro, Pimenta Ardida, Bafo de Alho | +5 / 10 / 15 / 20 / 25 Dano % |
+| Perfurante | Garfo de Jardim, Bumerangue de Banana, Arco de Aspargo, Minhoca Mecânica, Lança de Cenoura, Pimenta Ardida | +20 / 40 / 60 / 80 / 100 Alcance |
+| Estouro | Martelo de Coco, Canhão de Melancia, Lançador de Tomate, Batata Explosiva, Porrete de Nabo, Pipoqueira, Abóbora Explosiva | +4 / 8 / 12 / 16 / 20 Crítico % |
+| Lâmina | Machado de Madeira, Garfo de Jardim, Chicote de Cipó, Tesoura de Poda, Planta Carnívora, Flor Orbital, Enxada, Foice de Colheita, Porrete de Nabo | +1 / 2 / 3 / 4 / 5 Roubo de vida % |
 
 ## Código
 
