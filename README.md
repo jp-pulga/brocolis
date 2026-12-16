@@ -7,7 +7,8 @@ você só se move, coleta sementes (XP + dinheiro) e monta o seu personagem entr
 
 Abra o `index.html` no navegador. Não precisa instalar nada.
 
-- **Mover:** WASD ou setas · **Pausa:** Esc · **Som:** M
+- **Mover:** WASD ou setas · **Pausa:** Esc · **Som:** M (liga e desliga tudo)
+- **Volume:** a música e os efeitos têm volumes separados, na tela de Pausa e no botão **Som** da tela inicial (ficam salvos no navegador)
 - **No celular ou tablet:** arraste o dedo na arena; onde o dedo encosta vira o centro do manche. Funciona em pé e deitado. Os botões do canto de cima ligam o som e pausam.
 - 15 ondas. A última tem a **Lagarta-Rainha**; se o tempo acabar com ela viva, ela fica furiosa.
 - Depois de vencer dá para **seguir no modo infinito**, e cada vitória libera o próximo nível de **Perigo**.

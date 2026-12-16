@@ -294,7 +294,7 @@ body.toque.na-onda .hud-botoes { display: flex; }
   .perigos { flex: 1; }
   .perigos button.mini { flex: 1; min-width: 0; padding: 8px 4px; }
   #btn-jogar { flex: 2; padding: 12px; }
-  #btn-conquistas { flex: 1; padding: 12px 6px; font-size: 9px; }
+  #btn-conquistas, #btn-som-config { flex: 1; padding: 12px 6px; font-size: 9px; }
   /* preço e Travar cabem lado a lado na carta estreita */
   .carta .acoes button { padding: 8px 4px; white-space: nowrap; }
   /* os avisos de conquista descem para não cobrir os botões de som e pausa */
@@ -324,6 +324,22 @@ body.toque.na-onda .hud-botoes { display: flex; }
   .rodape-inicio .resumo { padding: 4px 8px; font-size: 17px; }
   .resumo-titulo { font-size: 9px; margin-bottom: 2px; }
   .linha-perigo .dica { font-size: 16px; }
-  #btn-jogar, #btn-conquistas { padding: 10px 6px; }
+  #btn-jogar, #btn-conquistas, #btn-som-config { padding: 10px 6px; }
   #opcoes-classe { margin-top: 4px; }
 }
+
+/* volume da música e dos efeitos (pausa e tela Som) */
+.volumes { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 18px; text-align: left; }
+.volume { display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; gap: 12px; }
+.volume .rotulo { font-family: var(--titulo); font-size: 10px; color: var(--verde-claro); }
+.volume .valor { font-family: var(--titulo); font-size: 10px; color: var(--amarelo); text-align: right; }
+.volume.zerado .valor { color: var(--texto-suave); }
+.volume input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 12px; margin: 0;
+  background: linear-gradient(var(--verde), var(--verde)) 0 0 / var(--p, 100%) 100% no-repeat, var(--carta);
+  border: 3px solid var(--contorno); cursor: pointer; touch-action: none; }
+.volume input[type=range]:focus-visible { outline: 4px solid var(--amarelo); outline-offset: 4px; }
+.volume input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 26px;
+  background: var(--amarelo); border: 3px solid var(--contorno); box-shadow: inset -3px -3px 0 var(--laranja); }
+.volume input[type=range]::-moz-range-thumb { width: 14px; height: 20px; border-radius: 0;
+  background: var(--amarelo); border: 3px solid var(--contorno); box-shadow: inset -3px -3px 0 var(--laranja); }
+@media (max-width: 640px) { .volume { grid-template-columns: 76px 1fr 44px; gap: 8px; } }

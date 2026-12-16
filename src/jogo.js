@@ -549,7 +549,7 @@ function direcaoEntrada() {
 }
 
 // ---------- telas (HTML) ----------
-const TELAS = ['tela-inicio', 'tela-conquistas', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim'];
+const TELAS = ['tela-inicio', 'tela-conquistas', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim', 'tela-som'];
 function mostrar(id) {
   soltarManche();
   document.body.classList.remove('na-onda');
@@ -557,6 +557,7 @@ function mostrar(id) {
 }
 function esconderTelas() {
   TELAS.forEach((t) => $(t).classList.add('oculta'));
+  document.activeElement?.blur?.(); // senão as setas seguem mexendo num controle de volume durante a onda
   document.body.classList.add('na-onda');
   $('btn-som').classList.toggle('mudo', Som.mudo);
 }
@@ -571,6 +572,30 @@ $('btn-proxima').onclick = proximaOnda;
 $('btn-infinito').onclick = () => { jogo.infinito = true; entreOndas(); };
 $('btn-conquistas').onclick = () => { desenharConquistas(); mostrar('tela-conquistas'); };
 $('btn-voltar').onclick = () => { desenharClasses(); mostrar('tela-inicio'); };
+$('btn-som-config').onclick = () => { Som.iniciar(); mostrar('tela-som'); };
+$('btn-voltar-som').onclick = () => mostrar('tela-inicio');
+
+// ---------- volume da música e dos efeitos ----------
+// Os controles da pausa e da tela Som são cópias: mexer num atualiza o outro.
+const controlesVolume = [...document.querySelectorAll('.volume input')];
+function mostrarVolume(input) {
+  const pct = Math.round(Som.volume(input.dataset.canal) * 100);
+  input.value = pct;
+  input.style.setProperty('--p', `${pct}%`);
+  const linha = input.closest('.volume');
+  linha.querySelector('.valor').textContent = pct ? `${pct}%` : 'OFF';
+  linha.classList.toggle('zerado', !pct);
+}
+controlesVolume.forEach((input) => {
+  mostrarVolume(input);
+  input.addEventListener('input', () => {
+    Som.iniciar();
+    Som.volume(input.dataset.canal, input.value / 100);
+    controlesVolume.filter((i) => i.dataset.canal === input.dataset.canal).forEach(mostrarVolume);
+  });
+  // ao soltar o de efeitos, um som de amostra para ouvir o novo volume
+  input.addEventListener('change', () => { if (input.dataset.canal === 'efeitos') Som.tocar('coleta'); });
+});
 $('btn-apagar').onclick = () => {
   if (!confirm('Apagar conquistas, recordes e níveis de Perigo liberados?')) return;
   save = saveVazio();
