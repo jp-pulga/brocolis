@@ -105,6 +105,27 @@ const Arte = (() => {
       '.kyYYkkkYYkkkYYkkk..',
       '..kk...kk....kk.....',
     ],
+    item_safra: [
+      '..kTkTk..', '...kyk...', '..kTTTk..', '.kTGlGTk.', 'kTTTgTTTk',
+      'kTGlglGTk', 'kTTTgTTtk', '.ktttttk.', '..kkkkk..',
+    ],
+    joaninha_0: [
+      '.kk...kk.', '..k...k..', '.kkkkkkk.', 'kwwwwwwsk', 'kwkkwkkwk', '.krrrrrk.',
+      'krroworrk', 'krowwwork', 'krroworrk', '.kkrrrkk.', '.k.kkk.k.',
+    ],
+    casulo_0: [
+      '....kk...', '...kGlk..', '..kkGkk..', '.kyyyYYk.', 'kyYkkYYok', 'kykwwkYok',
+      'kYkkkkYok', '.kYyyYok.', '.koYYook.', '..kkkkk..',
+    ],
+    mariposa_0: [
+      'k...k.k...k', 'kqk..k..kqk', 'kPqkkkkkqPk', 'kPPkwkwkPPk', '.kqkkykkqk.',
+      '..kPkykPk..', '.kqPkykPqk.', '.kPkkYkkPk.', '..k..k..k..',
+    ],
+    grilo_0: [
+      'k...........k', '.k.........k.', '..k..kkk..k..', '...kklylkk...', '..kgwwGwwgk..',
+      '..klkwGwklk..', 'kkkGGyyyGGkkk', 'klgkkGGGkkglk', 'kGkklyyylkkGk', 'kg.kGGGGGk.gk',
+      'kg..kyyyk..gk', 'kkk..kkk..kkk',
+    ],
     lesma_0: [
       '..........kkkk....',
       '........kkqqPPkk..',
@@ -637,6 +658,11 @@ const Arte = (() => {
   SPR.tiro_lentilha = SPR.tiro_ervilha;
   SPR.tiro_aspargo = ["...l", "..G.", ".G..", "T..."];
   SPR.tiro_azeitona = [".kk.", "klGk", "kGgk", ".kk."];
+
+  SPR.joaninha_1 = [...SPR.joaninha_0.slice(0, -1), 'k..kkk..k'];
+  SPR.casulo_1 = ['...kk....', ...SPR.casulo_0.slice(1)];
+  SPR.mariposa_1 = SPR.mariposa_0.map(l => '.' + l.slice(1, -1) + '.');
+  SPR.grilo_1 = [...SPR.grilo_0.slice(0, -2), '.kg.kyyyk.gk.', '.kkk.kkk.kkk.'];
 
   // a rainha é a lagarta recolorida (laranja e vermelha)
   for (const q of [0, 1]) SPR['rainha_' + q] = SPR['lagarta_' + q].map((l) => l.replace(/Y/g, 'r').replace(/y/g, 'Y').replace(/L/g, 'y'));

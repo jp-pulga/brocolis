@@ -6,71 +6,96 @@
 const MUNDO = { w: 1600, h: 1100 };
 // ---------- roteiro das ondas ----------
 // dur: segundos · ritmo: segundos entre grupos (no começo da onda é 30% mais lento, no fim 25% mais rápido)
-// grupo: quantas pragas nascem juntas · mix: chance de cada praga · vida/dano: multiplicadores
+// grupo: quantas pragas nascem juntas · mix: chance de cada praga
 // max: limite de pragas vivas · novo: praga que estreia · especial: 'horda' | 'elite:<praga>' | 'rainha'
 const ONDAS = [
-  { dur: 20, ritmo: 1.6,  grupo: [1, 2], mix: { pulgao: 1 },                                         vida: 1.0,  max: 25 },
-  { dur: 25, ritmo: 1.7,  grupo: [1, 2], mix: { pulgao: 3, lagarta: 1 },                             vida: 1.0,  max: 30, novo: 'lagarta' },
-  { dur: 30, ritmo: 1.6,  grupo: [1, 2], mix: { pulgao: 3, lagarta: 2 },                             vida: 1.1,  max: 35 },
-  { dur: 35, ritmo: 1.5, grupo: [1, 3], mix: { pulgao: 3, lagarta: 2, lesma: 1 },                   vida: 1.25,  max: 40, novo: 'lesma' },
-  { dur: 40, ritmo: 1.3,  grupo: [2, 3], mix: { pulgao: 3, lagarta: 2, lesma: 1 },                   vida: 1.4,  max: 45, especial: 'horda' },
-  { dur: 45, ritmo: 1.3,  grupo: [2, 3], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1 },       vida: 1.6, max: 50, novo: 'besouro' },
-  { dur: 50, ritmo: 1.25, grupo: [2, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1 },       vida: 1.85,  max: 55 },
-  { dur: 50, ritmo: 1.25, grupo: [2, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, vida: 2.1, max: 60, novo: 'vespa', especial: 'elite:lesmona' },
-  { dur: 55, ritmo: 1.1,  grupo: [2, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, vida: 2.8, max: 65 },
-  { dur: 55, ritmo: 1.05,  grupo: [3, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, vida: 3.3, max: 70, especial: 'horda' },
-  { dur: 60, ritmo: 1.0, grupo: [3, 5], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 1, vespa: 2 }, vida: 3.9,  max: 75 },
-  { dur: 60, ritmo: 1.0, grupo: [3, 5], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 1, vespa: 2 }, vida: 4.5, max: 80, especial: 'elite:besourao' },
-  { dur: 60, ritmo: 0.95,  grupo: [3, 6], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 }, vida: 5.2,  max: 85 },
-  { dur: 60, ritmo: 0.9,  grupo: [3, 6], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 }, vida: 6.0,  max: 90, especial: 'horda' },
-  { dur: 90, ritmo: 1.4,  grupo: [2, 4], mix: { pulgao: 3, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, vida: 5.0,  max: 70, especial: 'rainha' },
+  { dur: 20, ritmo: 1.6,  grupo: [1, 2], mix: { pulgao: 1 }, max: 25 },
+  { dur: 25, ritmo: 1.7,  grupo: [1, 2], mix: { pulgao: 3, lagarta: 1 }, max: 30, novo: 'lagarta' },
+  { dur: 30, ritmo: 1.6,  grupo: [1, 2], mix: { pulgao: 3, lagarta: 2 }, max: 35 },
+  { dur: 35, ritmo: 1.5, grupo: [1, 3], mix: { pulgao: 3, lagarta: 2, lesma: 1 }, max: 40, novo: 'lesma' },
+  { dur: 40, ritmo: 1.3,  grupo: [2, 3], mix: { pulgao: 3, lagarta: 2, lesma: 1 }, max: 45 },
+  { dur: 45, ritmo: 1.3,  grupo: [2, 3], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1 }, max: 50, novo: 'besouro' },
+  { dur: 50, ritmo: 1.25, grupo: [2, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1 }, max: 55 },
+  { dur: 50, ritmo: 1.25, grupo: [2, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, max: 60, novo: 'vespa' },
+  { dur: 55, ritmo: 1.1,  grupo: [2, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, max: 65 },
+  { dur: 55, ritmo: 1.05,  grupo: [3, 4], mix: { pulgao: 2, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, max: 70 },
+  { dur: 60, ritmo: 1.0, grupo: [3, 5], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 1, vespa: 2 }, max: 75 },
+  { dur: 60, ritmo: 1.0, grupo: [3, 5], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 1, vespa: 2 }, max: 80 },
+  { dur: 60, ritmo: 0.95,  grupo: [3, 6], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 }, max: 85 },
+  { dur: 60, ritmo: 0.9,  grupo: [3, 6], mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 }, max: 90 },
+  { dur: 90, ritmo: 1.4,  grupo: [2, 4], mix: { pulgao: 3, lagarta: 2, lesma: 1, besouro: 1, vespa: 1 }, max: 70, especial: 'rainha' },
 ];
 const ONDA_FINAL = ONDAS.length;
 const MAX_ARMAS = 6;
 const NIVEL_MAX = 4;   // nível máximo de uma arma
 const MAX_PRAGAS = 160; // limite de pragas vivas, para o jogo não pesar
 
-// ---------- modo infinito ----------
-// Depois da Rainha dá para seguir: as ondas passam a ser geradas, cada vez mais duras.
-// A cada 5 ondas a Rainha volta (mais forte); no meio do caminho há hordas e elites.
-const ondasInfinitas = new Map();
-function ondaInfinita(n) {
-  if (ondasInfinitas.has(n)) return ondasInfinitas.get(n);
-  const k = n - ONDA_FINAL; // 1, 2, 3...
-  const ciclo = k % 5;
-  const especial = ciclo === 0 ? 'rainha' : ciclo === 2 ? 'horda'
-    : ciclo === 4 ? (k % 10 === 4 ? 'elite:lesmona' : 'elite:besourao') : undefined;
-  const rainha = especial === 'rainha';
-  const info = {
-    dur: rainha ? 90 : 60, ritmo: Math.max(0.5, (rainha ? 1.2 : 0.9) - 0.02 * k), grupo: [3, 6],
-    mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 },
-    vida: 6.0 * Math.pow(1.18, k), max: Math.min(MAX_PRAGAS, (rainha ? 70 : 90) + 4 * k), especial,
-  };
-  ondasInfinitas.set(n, info);
-  return info;
-}
-
-// ---------- níveis de Perigo ----------
-// Multiplicadores sobre as pragas. Cada nível é liberado ao vencer o anterior.
-// ritmo < 1: os grupos nascem mais depressa · elite: vida extra das elites · rainhas: quantas vêm na onda final
+// ---------- dificuldade e roteiro da partida ----------
 const PERIGOS = [
-  { vida: 1,    dano: 1,    vel: 1,    ritmo: 1 },
-  { vida: 1.15, dano: 1.1,  vel: 1,    ritmo: 1 },
-  { vida: 1.3,  dano: 1.2,  vel: 1,    ritmo: 0.92 },
-  { vida: 1.45, dano: 1.3,  vel: 1.05, ritmo: 0.88, elite: 1.5 },
-  { vida: 1.65, dano: 1.45, vel: 1.08, ritmo: 0.84, elite: 1.75 },
-  { vida: 1.9,  dano: 1.6,  vel: 1.1,  ritmo: 0.8,  elite: 2, rainhas: 2 },
+  { vida: 1, dano: 1 },
+  { vida: 1, dano: 1 },
+  { vida: 1, dano: 1 },
+  { vida: 1.12, dano: 1.12 },
+  { antecipar: true, vida: 1.26, dano: 1.26 },
+  { antecipar: true, vida: 1.40, dano: 1.40, rainhas: 2 },
 ];
 function descPerigo(n) {
-  const p = PERIGOS[n];
-  if (n === 0) return 'A horta como ela é.';
-  const pct = (v) => `+${Math.round((v - 1) * 100)}%`;
-  const partes = [`Pragas com ${pct(p.vida)} de vida e ${pct(p.dano)} de dano`];
-  if (p.vel > 1) partes.push(`${pct(p.vel)} de velocidade`);
-  if (p.ritmo < 1) partes.push(`nascem ${Math.round((1 / p.ritmo - 1) * 100)}% mais depressa`);
-  if (p.elite) partes.push(`elites com ${pct(p.elite)} de vida`);
-  if (p.rainhas > 1) partes.push(`${p.rainhas} Rainhas na onda final`);
+  if (!n) return 'A horta como ela é.';
+  const partes = [n >= 3 ? 'Joaninha, Casulo e Mariposa' : 'Joaninha e Casulo'];
+  if (n >= 2) partes.push(n >= 4 ? 'pragas mais cedo e 3 encontros de elite ou horda' : '1 elite ou horda');
+  if (n >= 3) partes.push('+' + Math.round((PERIGOS[n].vida - 1) * 100) + '% de vida e dano');
+  if (n === 5) partes.push('2 Rainhas na onda final');
   return partes.join(' · ') + '.';
+}
+
+function ondaInfinita(n) {
+  const k = n - ONDA_FINAL;
+  const rainha = k % 5 === 0;
+  return {
+    dur: rainha ? 90 : 60, ritmo: Math.max(0.5, (rainha ? 1.2 : 0.9) - 0.02 * k), grupo: [3, 6],
+    mix: { pulgao: 2, lagarta: 2, lesma: 2, besouro: 2, vespa: 2 },
+    max: Math.min(MAX_PRAGAS, (rainha ? 70 : 90) + 4 * k),
+    especial: rainha ? 'rainha' : undefined,
+  };
+}
+
+// A feira e a arena consultam o mesmo roteiro, sorteado uma vez por partida.
+function montarRoteiro(perigo) {
+  const eventos = new Map();
+  const elites = Object.keys(PRAGAS).filter(id => PRAGAS[id].elite);
+  const disponiveis = [...elites];
+  if (perigo >= 2) {
+    const ondas = perigo >= 4 ? [7, 10, 13] : [9];
+    const horda = escolher(ondas);
+    for (const n of ondas) {
+      const id = escolher(disponiveis);
+      if (n === horda && Math.random() < 0.5) eventos.set(n, 'horda');
+      else {
+        eventos.set(n, 'elite:' + id);
+        disponiveis.splice(disponiveis.indexOf(id), 1);
+      }
+    }
+  }
+  const cache = new Map();
+  return (n) => {
+    if (cache.has(n)) return cache.get(n);
+    const base = n <= ONDA_FINAL ? ONDAS[n - 1] : ondaInfinita(n);
+    const info = { ...base, mix: { ...base.mix } };
+    if (eventos.has(n)) info.especial = eventos.get(n);
+    if (perigo >= 2 && n > ONDA_FINAL) {
+      const ciclo = (n - ONDA_FINAL) % 5;
+      if (ciclo === 2) info.especial = 'horda';
+      if (ciclo === 4) info.especial = 'elite:' + escolher(elites);
+    }
+    for (const [id, p] of Object.entries(PRAGAS)) {
+      if (!p.perigoMin || perigo < p.perigoMin) continue;
+      const estreia = PERIGOS[perigo].antecipar ? p.antecipada : p.estreia;
+      if (n >= estreia) info.mix[id] = 0.45;
+      if (n === estreia) info.novo = id;
+    }
+    cache.set(n, info);
+    return info;
+  };
 }
 
 const $ = (id) => document.getElementById(id);
@@ -166,12 +191,12 @@ function conquistar(id) {
 const NOMES_ATRIB = {
   vidaMax: 'Vida máx.', regen: 'Regeneração', dano: 'Dano %', velAtaque: 'Vel. ataque %',
   velocidade: 'Velocidade %', alcance: 'Alcance', armadura: 'Armadura', critico: 'Crítico %',
-  coleta: 'Coleta', sorte: 'Sorte', rouboVida: 'Roubo de vida %', engenho: 'Engenho %',
+  coleta: 'Coleta', sorte: 'Sorte', rouboVida: 'Roubo de vida %', engenho: 'Engenho %', colheita: 'Colheita',
 };
 
 function atributosIniciais() {
   return { vidaMax: 12, regen: 0, dano: 0, velAtaque: 0, velocidade: 0, alcance: 0,
-    armadura: 0, critico: 5, coleta: 0, sorte: 0, rouboVida: 0, engenho: 0 };
+    armadura: 0, critico: 5, coleta: 0, sorte: 0, rouboVida: 0, engenho: 0, colheita: 0 };
 }
 
 // ---------- armas ----------
@@ -545,6 +570,7 @@ function guiarTiro(t) {
 // 'cura' (cura quem fica por perto) e 'horta' (brota tomatinhos). A raridade multiplica o dano (ou a cura, ou o ritmo)
 // e o atributo Engenho multiplica o dano. Estrutura não dá crítico nem rouba vida.
 const ITENS = [
+  { id: 'safra', nome: 'Saco de Adubo', preco: 14, efeito: { colheita: 6 } },
   { id: 'adubo',     nome: 'Adubo Orgânico',   preco: 14, efeito: { vidaMax: 4 } },
   { id: 'regador',   nome: 'Regador',          preco: 16, efeito: { regen: 2 } },
   { id: 'sol',       nome: 'Raio de Sol',      preco: 18, efeito: { dano: 12 } },
@@ -607,6 +633,7 @@ function descItem(item, r) {
 function tipoItem(item) { return item.unico ? 'Item único' : item.estrutura ? 'Estrutura' : 'Item'; }
 
 const MELHORIAS_NIVEL = [
+  { icone: 'semente', efeito: { colheita: 5 } },
   { icone: 'vida', efeito: { vidaMax: 3 } },
   { icone: 'gota', efeito: { regen: 2 } },
   { icone: 'forca', efeito: { dano: 8 } },
@@ -622,15 +649,19 @@ const MELHORIAS_NIVEL = [
 
 // ---------- inimigos (pragas) ----------
 const PRAGAS = {
-  pulgao:  { nome: 'Pulgão',   vida: 4,  vel: 110, dano: 1, raio: 11, cor: '#b6e05a', sementes: 1 },
-  lagarta: { nome: 'Lagarta',  vida: 10, vel: 70,  dano: 2, raio: 17, cor: '#e6c13a', sementes: 2 },
-  lesma:   { nome: 'Lesma',    vida: 26, vel: 42,  dano: 3, raio: 22, cor: '#a58bd6', sementes: 3 },
-  besouro: { nome: 'Besouro',  vida: 12, vel: 62,  dano: 2, raio: 16, cor: '#4c3b8f', sementes: 3, atirador: true },
-  vespa:   { nome: 'Vespa',    vida: 9,  vel: 85,  dano: 2, raio: 13, cor: '#f2b705', sementes: 2, investida: true },
+  pulgao:  { nome: 'Pulgão',   estreia: 1, vida: 4, vidaPorOnda: 1.5, dano: 1, danoPorOnda: 0.3, vel: 110, raio: 11, cor: '#b6e05a', sementes: 1 },
+  lagarta: { nome: 'Lagarta',  estreia: 2, vida: 10, vidaPorOnda: 4, dano: 2, danoPorOnda: 0.4, vel: 70, raio: 17, cor: '#e6c13a', sementes: 2 },
+  lesma:   { nome: 'Lesma',    estreia: 4, vida: 33, vidaPorOnda: 12, dano: 4, danoPorOnda: 0.55, vel: 42, raio: 22, cor: '#a58bd6', sementes: 3 },
+  besouro: { nome: 'Besouro',  estreia: 6, vida: 19, vidaPorOnda: 6, dano: 3, danoPorOnda: 0.35, vel: 62, raio: 16, cor: '#4c3b8f', sementes: 3, atirador: true },
+  vespa:   { nome: 'Vespa',    estreia: 8, vida: 19, vidaPorOnda: 5, dano: 3, danoPorOnda: 0.45, vel: 85, raio: 13, cor: '#f2b705', sementes: 2, investida: true },
+  joaninha: { nome: 'Joaninha Enfermeira', perigoMin: 1, estreia: 7, antecipada: 3, vida: 20, vidaPorOnda: 4, dano: 2, danoPorOnda: 0.3, vel: 78, raio: 14, cor: '#e43b44', sementes: 3, aura: 145 },
+  casulo: { nome: 'Casulo', perigoMin: 1, estreia: 12, antecipada: 5, vida: 24, vidaPorOnda: 3, dano: 3, danoPorOnda: 0.3, vel: 38, raio: 15, cor: '#ffcd75', sementes: 2 },
+  mariposa: { nome: 'Mariposa', perigoMin: 3, estreia: 10, antecipada: 7, vida: 24, vidaPorOnda: 4, dano: 3, danoPorOnda: 0.4, vel: 72, raio: 14, cor: '#c9b0ff', sementes: 4, aura: 140 },
   // elites: aparecem uma vez em ondas marcadas, têm barra no topo e largam um monte de sementes
-  lesmona: { nome: 'Lesma Gigante',   vida: 260, vel: 38, dano: 4, raio: 40, cor: '#b13e53', sementes: 25, elite: true, invoca: true, escala: 2 },
-  besourao:{ nome: 'Besouro Blindado', vida: 340, vel: 55, dano: 4, raio: 34, cor: '#b13e53', sementes: 30, elite: true, atirador: true, leque: 5, escala: 2.5 },
-  rainha:  { nome: 'Lagarta-Rainha', vida: 2600, vel: 55, dano: 5, raio: 48, cor: '#d9a520', sementes: 40, chefe: true },
+  lesmona: { nome: 'Lesma Gigante',   estreia: 7, vida: 335, vidaPorOnda: 45, dano: 7, danoPorOnda: 0.6, vel: 38, raio: 40, cor: '#b13e53', sementes: 25, elite: true, invoca: true, escala: 2 },
+  besourao:{ nome: 'Besouro Blindado', estreia: 7, vida: 400, vidaPorOnda: 65, dano: 9, danoPorOnda: 0.65, vel: 55, raio: 34, cor: '#b13e53', sementes: 30, elite: true, atirador: true, leque: 5, escala: 2.5 },
+  grilo: { nome: 'Grilo Saltador', estreia: 7, vida: 350, vidaPorOnda: 55, dano: 6, danoPorOnda: 0.6, vel: 60, raio: 36, cor: '#a7f070', sementes: 28, elite: true, escala: 2 },
+  rainha:  { nome: 'Lagarta-Rainha', estreia: 15, vida: 2600, vidaPorOnda: 312, dano: 12, danoPorOnda: 0.5, vel: 55, raio: 48, cor: '#d9a520', sementes: 40, chefe: true },
 };
 
 // ---------- estado ----------
@@ -649,7 +680,9 @@ function novoJogo() {
     estado: 'jogando',
     onda: 1,
     tempoOnda: 0,
-    duracaoOnda: duracaoDaOnda(1),
+    duracaoOnda: ONDAS[0].dur,
+    roteiro: montarRoteiro(perigoEscolhido),
+    pocas: [],
     sementes: 0,
     xp: 0,
     nivel: 1,
@@ -678,6 +711,7 @@ function novoJogo() {
     numeros: [],    // números de dano flutuantes
     particulas: [],
     timerSpawn: 1.2,
+    primeiroGrupo: true,
     hordas: [],
     eliteNasceu: false,
     anuncio: null,
@@ -705,7 +739,7 @@ function novoJogo() {
 }
 
 function duracaoDaOnda(n) { return ondaInfo(n).dur; }
-function ondaInfo(n) { return n <= ONDAS.length ? ONDAS[n - 1] : ondaInfinita(n); }
+function ondaInfo(n) { return jogo.roteiro(n); }
 function ondaDeRainha(n = jogo.onda) { return ondaInfo(n).especial === 'rainha'; }
 function xpParaNivel(n) { return (n + 3) ** 2; }
 
@@ -880,6 +914,14 @@ function fimDaOnda() {
   jogo.raios = [];
   jogo.tirosInimigos = [];
   jogo.golpes = [];
+  jogo.pocas = [];
+  const colheita = jogo.atrib.colheita;
+  if (colheita > 0) {
+    somarSementes(colheita);
+    ganharXP(colheita);
+    if (!jogo.infinito) jogo.atrib.colheita += Math.ceil(colheita / 20);
+  }
+  jogo.colheitaRecebida = colheita;
   gravarSave(); // o total de pragas eliminadas
 
   if (jogo.onda === ONDA_FINAL && !jogo.infinito) return fim(true);
@@ -888,11 +930,19 @@ function fimDaOnda() {
 
 // o que acontece entre uma onda e a próxima: itens de fim de onda, melhorias de nível e a feira
 function entreOndas() {
-  jogo.notaLoja = '';
+  const notas = [];
+  if (jogo.premioElite) {
+    const item = jogo.premioElite;
+    receberItem(item, 4);
+    notas.push('Elite: ' + item.nome + ' IV');
+    jogo.premioElite = null;
+  }
+  if (jogo.colheitaRecebida) notas.push('Colheita: +' + jogo.colheitaRecebida + ' sementes e XP');
   if (tem('composteira')) {
     const juros = Math.min(15, Math.floor(jogo.sementes * 0.1));
-    if (juros > 0) { somarSementes(juros); jogo.notaLoja = `Composteira: +${juros} sementes`; }
+    if (juros > 0) { somarSementes(juros); notas.push(`Composteira: +${juros} sementes`); }
   }
+  jogo.notaLoja = notas.join(' · ');
   if (tem('minhocario')) aplicarEfeito({ dano: 3 });
   jogo.jogador.vida = jogo.atrib.vidaMax;
   jogo.custoRerolarNivel = 1 + Math.ceil(jogo.onda / 3);
@@ -1000,6 +1050,17 @@ function podeComprarArma(of) {
   return jogo.armas.length < limiteArmas() || !!armaParaJuntar(of.id, of.nivel);
 }
 
+function receberItem(item, r) {
+  aplicarEfeito(efeitoItem(item, r));
+  if (classe('inventor') && item.estrutura) jogo.atrib.engenho += 5;
+  jogo.itens.push({ id: item.id, r });
+  if (item.unico) {
+    jogo.esp[item.id] = true;
+    if (item.id === 'casca') jogo.cascaPronta = true;
+    if (item.id === 'trevo') jogo.trocaGratis = true;
+  }
+}
+
 function comprar(oferta) {
   if (oferta.comprado || jogo.sementes < oferta.preco) return Som.tocar('negado');
   if (oferta.tipo === 'arma') {
@@ -1010,14 +1071,7 @@ function comprar(oferta) {
   } else {
     const item = itemPorId(oferta.id);
     if (item.unico && tem(item.id)) return Som.tocar('negado');
-    aplicarEfeito(efeitoItem(item, oferta.r));
-    if (classe('inventor') && item.estrutura) jogo.atrib.engenho += 5;
-    jogo.itens.push({ id: item.id, r: oferta.r });
-    if (item.unico) {
-      jogo.esp[item.id] = true;
-      if (item.id === 'casca') jogo.cascaPronta = true;
-      if (item.id === 'trevo') jogo.trocaGratis = true;
-    }
+    receberItem(item, oferta.r);
   }
   jogo.sementes -= oferta.preco;
   oferta.comprado = true;
@@ -1473,6 +1527,7 @@ function proximaOnda() {
   jogo.tempoOnda = 0;
   jogo.duracaoOnda = duracaoDaOnda(jogo.onda);
   jogo.timerSpawn = 1.2;
+  jogo.primeiroGrupo = true;
   jogo.hordas = [];
   jogo.eliteNasceu = false;
   jogo.chefeNasceu = false;
@@ -1543,6 +1598,9 @@ function ganharSementes(n) {
     if (classe('catador')) aplicarEfeito({ vidaMax: 1 });
   }
   somarSementes(n);
+  ganharXP(n);
+}
+function ganharXP(n) {
   jogo.xp += n;
   while (jogo.xp >= xpParaNivel(jogo.nivel)) {
     jogo.xp -= xpParaNivel(jogo.nivel);
@@ -1567,8 +1625,20 @@ function particulas(x, y, cor, qtd = 8) {
 }
 
 function perigo() { return PERIGOS[jogo.perigo]; }
-function escalaVida() { return ondaInfo(jogo.onda).vida; }
-function escalaDano() { return 1 + 0.1 * (jogo.onda - 1); }
+// Vida e dano de base correspondem à estreia de cada espécie.
+function atributosPraga(p, onda, pg) {
+  const estreia = p.antecipada && pg.antecipar ? p.antecipada : p.estreia;
+  const ondas = Math.max(0, onda - estreia);
+  const extra = Math.max(0, onda - ONDA_FINAL);
+  // No infinito, a vida comum cresce 18% por onda a partir da final.
+  // Elites crescem mais devagar e a Rainha ganha 1560 por retorno.
+  const linear = p.chefe ? ondas : ondas - extra;
+  const fator = p.chefe ? 1 : Math.pow(1.18, p.elite ? extra / 2 : extra);
+  return {
+    vida: (p.vida + linear * p.vidaPorOnda) * fator * pg.vida,
+    dano: (p.dano + ondas * p.danoPorOnda) * pg.dano,
+  };
+}
 
 function sortearPraga(mix) {
   const total = Object.values(mix).reduce((a, b) => a + b, 0);
@@ -1589,10 +1659,9 @@ function pontoLonge(distMin = 300) {
 
 function anunciar(texto, cor = '#ffcd75', sub = '') { jogo.anuncio = { texto, sub, cor, t: 2.6 }; }
 
-function agendarPraga(id, x, y) {
+function agendarPraga(id, x, y, limite = ondaInfo(jogo.onda).max) {
   const forte = PRAGAS[id].chefe || PRAGAS[id].elite;
-  const limite = Math.min(MAX_PRAGAS, ondaInfo(jogo.onda).max);
-  if (!forte && jogo.inimigos.length + jogo.avisos.length >= limite) return;
+  if (!forte && jogo.inimigos.length + jogo.avisos.length >= Math.min(MAX_PRAGAS, limite)) return;
   if (x === undefined) ({ x, y } = pontoLonge());
   x = clamp(x, 30, MUNDO.w - 30); y = clamp(y, 30, MUNDO.h - 30);
   jogo.avisos.push({ id, x, y, t: 0.9 });
@@ -1601,13 +1670,10 @@ function agendarPraga(id, x, y) {
 function criarPraga(id, x, y) {
   const p = PRAGAS[id];
   const pg = perigo();
-  // a Rainha não cresce com a onda, a não ser no modo infinito (+60% a cada volta)
-  const porOnda = p.chefe ? 1 + 0.6 * Math.max(0, (jogo.onda - ONDA_FINAL) / 5)
-    : p.elite ? Math.sqrt(escalaVida()) * (pg.elite || 1) : escalaVida();
-  const vida = p.vida * porOnda * pg.vida;
+  const { vida, dano } = atributosPraga(p, jogo.onda, pg);
   jogo.inimigos.push({
-    id, x, y, vida, vidaMax: vida, raio: p.raio, vel: p.vel * rand(0.9, 1.1) * pg.vel,
-    dano: p.dano * escalaDano() * pg.dano, flash: 0, t: rand(0, 10), timerTiro: rand(1, 2.5),
+    id, x, y, vida, vidaMax: vida, raio: p.raio, vel: p.vel * rand(0.9, 1.1),
+    dano, flash: 0, t: rand(0, 10), timerTiro: rand(1, 2.5),
     investindo: 0, vx: 0, vy: 0, empurrao: { x: 0, y: 0 }, espinho: 0,
   });
 }
@@ -1668,11 +1734,18 @@ function atualizarSpawn(dt) {
   // grupos normais, cada vez mais frequentes ao longo da onda
   jogo.timerSpawn -= dt;
   if (jogo.timerSpawn > 0) return;
-  jogo.timerSpawn = info.ritmo * perigo().ritmo * (1.3 - 0.55 * Math.min(1, prog));
+  jogo.timerSpawn = info.ritmo * (1.3 - 0.55 * Math.min(1, prog));
   const qtd = randInt(info.grupo[0], info.grupo[1]);
   const centro = pontoLonge();
+  // Garante a estreia anunciada na feira, mesmo quando o peso é baixo.
+  let inicio = 0;
+  if (jogo.primeiroGrupo && info.novo) {
+    agendarPraga(info.novo, centro.x, centro.y);
+    inicio = 1;
+  }
+  jogo.primeiroGrupo = false;
   const tipo = sortearPraga(info.mix);
-  for (let i = 0; i < qtd; i++) {
+  for (let i = inicio; i < qtd; i++) {
     // metade das vezes o grupo é todo da mesma praga, como um bando
     const id = Math.random() < 0.5 ? tipo : sortearPraga(info.mix);
     agendarPraga(id, centro.x + rand(-55, 55), centro.y + rand(-55, 55));
@@ -1757,7 +1830,15 @@ function praganMorre(e) {
   jogo.abates++;
   save.pragas++; // gravado no fim da onda
   if (save.pragas >= 500) conquistar('pragas500');
-  if (p.elite) conquistar('elite');
+  if (p.elite) {
+    conquistar('elite');
+    // O prêmio é automático, então exclui itens com penalidades.
+    jogo.premioElite = escolher(ITENS.filter(i => !i.unico && liberado('item', i.id)
+      && Object.values(i.efeito || {}).every(v => v >= 0)));
+  }
+  if (e.id === 'casulo') {
+    for (const dx of [-32, 32]) agendarPraga('pulgao', e.x + dx, e.y, MAX_PRAGAS);
+  }
   const tomates = tem('tomateiro') ? 2 : 1; // Pé de Tomate: cura em dobro
   if (p.elite) jogo.gotas.push({ x: e.x, y: e.y, cura: 5 * tomates, puxando: false }); // elite sempre larga um tomate
   let qtd = p.sementes;
@@ -2010,6 +2091,53 @@ function explodir(x, y, raio, dano, estrutura = false) {
   for (const e of jogo.inimigos) if (e.vida > 0 && (e.x - x) ** 2 + (e.y - y) ** 2 < (raio + e.raio) ** 2) ferirPraga(e, dano, { x, y, estrutura });
 }
 
+// A aura não acumula e deixa de agir assim que a Mariposa morre.
+function atualizarAuras(dt) {
+  for (const e of jogo.inimigos) e.acelerado = false;
+  for (const e of jogo.inimigos) {
+    const alcance = PRAGAS[e.id].aura;
+    if (!alcance || e.vida <= 0 || e.gelo > 0) continue;
+    e.timerTiro -= dt;
+    if (e.id === 'joaninha' && e.timerTiro > 0) continue;
+    let alvo;
+    for (const a of jogo.inimigos) {
+      if (a === e || a.vida <= 0 || PRAGAS[a.id].elite || PRAGAS[a.id].chefe || dist2(e, a) > alcance ** 2) continue;
+      if (e.id === 'mariposa') a.acelerado = true;
+      else if (a.vida < a.vidaMax && (!alvo || a.vida / a.vidaMax < alvo.vida / alvo.vidaMax)) alvo = a;
+    }
+    if (alvo) {
+      alvo.vida = Math.min(alvo.vidaMax, alvo.vida + alvo.vidaMax * 0.25);
+      raio(e, alvo, '#a7f070');
+      e.timerTiro = 2;
+    }
+  }
+}
+
+// O alvo fica fixo durante o aviso, dando tempo para sair da área.
+function atualizarSalto(e, dt) {
+  const j = jogo.jogador;
+  e.timerTiro -= dt;
+  if (!e.salto && e.timerTiro <= 0) {
+    e.salto = { x: clamp(j.x, e.raio, MUNDO.w - e.raio), y: clamp(j.y, e.raio, MUNDO.h - e.raio),
+      origemX: e.x, origemY: e.y, tempo: -0.75 };
+    Som.tocar('investida');
+  }
+  const s = e.salto;
+  if (!s) return;
+  s.tempo += dt;
+  const t = clamp(s.tempo / 0.45, 0, 1);
+  e.x = s.origemX + (s.x - s.origemX) * t;
+  e.y = s.origemY + (s.y - s.origemY) * t;
+  e.altura = Math.sin(Math.PI * t) * 32;
+  if (t < 1) return;
+  if (dist2(s, j) <= 60 ** 2) machucarJogador(e.dano);
+  particulas(e.x, e.y, '#ffcd75', 12);
+  e.salto = null;
+  e.altura = 0;
+  e.segundoSalto = e.fase2 && !e.segundoSalto;
+  e.timerTiro = e.segundoSalto ? 0.2 : 2.6;
+}
+
 function atualizar(dt) {
   const j = jogo.jogador;
   jogo.tempoOnda += dt;
@@ -2038,6 +2166,10 @@ function atualizar(dt) {
   for (const a of jogo.avisos.filter((a) => a.t <= 0)) criarPraga(a.id, a.x, a.y);
   jogo.avisos = jogo.avisos.filter((a) => a.t > 0);
 
+  jogo.pocas = jogo.pocas.filter(p => (p.tempo -= dt) > 0);
+  for (const p of jogo.pocas) if (dist2(j, p) < p.raio ** 2) machucarJogador(p.dano);
+  atualizarAuras(dt);
+
   // pragas
   for (const e of jogo.inimigos) {
     const p = PRAGAS[e.id];
@@ -2049,14 +2181,27 @@ function atualizar(dt) {
     const d = Math.sqrt(dist2(e, j));
     let vx = Math.cos(ang) * e.vel, vy = Math.sin(ang) * e.vel;
 
+    if (p.elite && !e.fase2) {
+      e.idade = (e.idade || 0) + dt;
+      if (e.vida <= e.vidaMax * 0.6 || e.idade >= 25) {
+        e.fase2 = true;
+        texto(e.x, e.y - 60, 'FASE 2!', '#ffcd75', 22);
+      }
+    }
+    if (e.id === 'grilo') {
+      atualizarSalto(e, dt);
+      if (e.salto) continue;
+    }
     if (p.atirador) {
       if (d < 230) { vx = -vx * 0.6; vy = -vy * 0.6; }
       else if (d < 300) { vx = 0; vy = 0; }
       e.timerTiro -= dt;
       if (e.timerTiro <= 0 && d < 520) {
-        e.timerTiro = p.leque ? 2.0 : rand(1.8, 2.6);
+        const segunda = e.rajada;
+        e.rajada = e.fase2 && !segunda;
+        e.timerTiro = e.rajada ? 0.35 : p.leque ? 2 : rand(1.8, 2.6);
         Som.tocar('tiroInimigo');
-        const n = p.leque || 1;
+        const n = segunda ? p.leque - 1 : p.leque || 1;
         for (let k = 0; k < n; k++) {
           const a = ang + (n > 1 ? (k / (n - 1) - 0.5) * 0.9 : 0);
           jogo.tirosInimigos.push({ x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, raio: 6, dano: e.dano * (n > 1 ? 0.6 : 1), vida: 3 });
@@ -2071,7 +2216,12 @@ function atualizar(dt) {
       e.timerTiro -= dt;
       if (e.timerTiro <= 0) {
         e.timerTiro = 4;
-        for (let k = 0; k < 3; k++) agendarPraga('pulgao', e.x + rand(-70, 70), e.y + rand(-70, 70));
+        for (let k = 0; k < 3; k++) {
+          const x = clamp(e.x + (k - 1) * 100, 40, MUNDO.w - 40);
+          const y = clamp(e.y + rand(-70, 70), 40, MUNDO.h - 40);
+          if (e.fase2) jogo.pocas.push({ x, y, raio: 38, tempo: 5, dano: e.dano * 0.4 });
+          else agendarPraga('lesma', x, y);
+        }
       }
     }
     if (p.chefe) {
@@ -2089,6 +2239,7 @@ function atualizar(dt) {
       }
     }
 
+    if (e.acelerado) { vx *= 1.3; vy *= 1.3; }
     if (e.frio > 0 || e.gelo > 0) { vx *= 0.5; vy *= 0.5; }
     e.x += (vx + e.empurrao.x) * dt;
     e.y += (vy + e.empurrao.y) * dt;
@@ -2111,6 +2262,7 @@ function atualizar(dt) {
   for (let a = 0; a < lista.length; a++) {
     for (let b = a + 1; b < lista.length; b++) {
       const A = lista[a], B = lista[b];
+      if (A.salto || B.salto) continue;
       const ddx = B.x - A.x, ddy = B.y - A.y;
       const min = A.raio + B.raio;
       const dd = ddx * ddx + ddy * ddy;
@@ -2146,8 +2298,11 @@ function atualizar(dt) {
   jogo.tiros = jogo.tiros.filter((t) => t.perfura >= 0 && t.percorrido < t.alcance);
 
   // pragas mortas
-  for (const e of jogo.inimigos) if (e.vida <= 0) praganMorre(e);
-  jogo.inimigos = jogo.inimigos.filter((e) => e.vida > 0);
+  const mortas = jogo.inimigos.filter(e => e.vida <= 0);
+  if (mortas.length) {
+    jogo.inimigos = jogo.inimigos.filter(e => e.vida > 0);
+    for (const e of mortas) praganMorre(e);
+  }
 
   // projéteis inimigos
   for (const t of jogo.tirosInimigos) {
@@ -2277,10 +2432,10 @@ function desenharPraga(e, t) {
     const esc = p.escala;
     const img = Arte.feito(e.id + '_0');
     Arte.sombra(bctx, x, y + Math.round(img.height * esc / 2), img.width * esc * 0.8);
-    Arte.sprite(bctx, e.id + '_' + quadro, x, y, { espelhar, branco: e.flash > 0, escala: esc });
+    Arte.sprite(bctx, e.id + '_' + quadro, x, y - Math.round(e.altura || 0), { espelhar, branco: e.flash > 0, escala: esc });
   } else {
     const img = Arte.feito(e.id + '_0');
-    const voo = e.id === 'vespa' ? Math.round(Math.sin(e.t * 4) * 2) : 0;
+    const voo = ['vespa', 'mariposa'].includes(e.id) ? Math.round(Math.sin(e.t * 4) * 2) : 0;
     Arte.sombra(bctx, x, y + Math.ceil(img.height / 2) + (e.id === 'vespa' ? 4 : 0), img.width * 0.8);
     Arte.sprite(bctx, e.id + '_' + quadro, x, y + voo, { espelhar, branco: e.flash > 0 });
     if (e.investindo > 0) Arte.anel(bctx, x, y, Math.ceil(img.width / 2) + 2, '#e43b44');
@@ -2324,6 +2479,19 @@ function desenhar() {
   if (jogo) {
     const j = jogo.jogador;
 
+    for (const p of jogo.pocas) {
+      const r = Math.round(p.raio / ART);
+      Arte.circuloCheio(bctx, bx(p.x), by(p.y), r, 'rgba(93,39,93,.75)');
+      Arte.anel(bctx, bx(p.x), by(p.y), r, '#c9b0ff');
+    }
+    for (const e of jogo.inimigos) {
+      const p = PRAGAS[e.id];
+      if (p.aura && !(e.gelo > 0)) Arte.anel(bctx, bx(e.x), by(e.y), Math.round(p.aura / ART), e.id === 'joaninha' ? '#a7f070' : '#c9b0ff');
+      if (e.salto) {
+        Arte.anel(bctx, bx(e.salto.x), by(e.salto.y), 20, '#e43b44');
+        Arte.sprite(bctx, 'aviso', bx(e.salto.x), by(e.salto.y));
+      }
+    }
     // avisos de nascimento (X piscando)
     for (const a of jogo.avisos) {
       if (Math.floor(a.t * 10) % 2) Arte.sprite(bctx, 'aviso', bx(a.x), by(a.y), { escala: PRAGAS[a.id].chefe ? 3 : PRAGAS[a.id].elite ? 2 : 1 });
