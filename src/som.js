@@ -1,9 +1,10 @@
 // Sons do Brocolator — tudo sintetizado com Web Audio (sem arquivos).
-// Uso: Som.iniciar() num clique; Som.tocar('nome'); Som.musica(true/false); Som.alternarMudo().
+// Uso: Som.iniciar() num clique; Som.tocar('nome'); Som.musica(true/false); Som.proximaFaixa() a cada onda;
+// Som.abafar(true/false) na feira; Som.alternarMudo().
 'use strict';
 
 const Som = (() => {
-  let ac = null, mestre = null, busEfeitos = null, busMusica = null, ruido = null;
+  let ac = null, mestre = null, busEfeitos = null, busMusica = null, filtroMusica = null, ruido = null;
   let mudo = false;
   const ultimo = {}; // limita repetição do mesmo som
 
@@ -17,7 +18,9 @@ const Som = (() => {
     comp.threshold.value = -16; comp.ratio.value = 4;
     mestre.connect(comp).connect(ac.destination);
     busEfeitos = ac.createGain(); busEfeitos.gain.value = 0.55; busEfeitos.connect(mestre);
-    busMusica = ac.createGain(); busMusica.gain.value = 0.22; busMusica.connect(mestre);
+    busMusica = ac.createGain(); busMusica.gain.value = 0.22;
+    filtroMusica = ac.createBiquadFilter(); filtroMusica.type = 'lowpass'; filtroMusica.frequency.value = 18000; filtroMusica.Q.value = 0.7;
+    busMusica.connect(filtroMusica).connect(mestre);
     // ruído branco reaproveitado
     ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = ruido.getChannelData(0);
@@ -117,54 +120,195 @@ const Som = (() => {
     EFEITOS[nome](arg);
   }
 
-  // ---------- música: loop alegre de horta, gerado nota a nota ----------
-  // 16 passos por compasso, 4 compassos (I–vi–IV–V em Dó).
-  const BPM = 112, PASSO = 60 / BPM / 4;
-  const ACORDES = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]];
-  const MELODIA = [ // semitons MIDI ou null; 64 passos
-    72, null, 76, null, 79, null, 76, 74, 72, null, null, null, 74, null, 76, null,
-    72, null, 69, null, 72, null, 76, null, 74, null, 72, null, 69, null, null, null,
-    69, null, 72, null, 77, null, 76, null, 74, null, 72, null, 69, null, 72, null,
-    71, null, 74, null, 79, null, 77, null, 76, null, 74, null, 71, null, null, null,
-  ];
+  // ---------- música: várias faixas geradas nota a nota ----------
+  // Como no Brotato: cada onda toca uma faixa diferente (sorteadas sem repetir até acabar a lista),
+  // a Rainha tem a faixa dela e, na feira e na escolha de melhoria, a música continua abafada.
+  // Cada faixa tem 16 passos por compasso; `acordes` traz um acorde por compasso (notas MIDI, o baixo
+  // toca uma oitava abaixo) e `melodia`, um compasso por linha.
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
-  let tocando = false, passo = 0, proximo = 0, timer = null, intensa = false;
+  const oit = (...notas) => notas.flatMap((n) => [n, null]); // compasso escrito em colcheias
+  const _ = null;
+  const PARES = [0, 2, 4, 6, 8, 10, 12, 14];
+  const TODOS = [...PARES, 1, 3, 5, 7, 9, 11, 13, 15];
+  // acordes (fundamental entre 45 e 58, para o baixo não sumir em caixinha de celular)
+  const ACORDE = {
+    C: [48, 52, 55], D: [50, 54, 57], Dm: [50, 53, 57], Em: [52, 55, 59], F: [53, 57, 60],
+    G: [55, 59, 62], Am: [57, 60, 64], Bb: [58, 62, 65], B: [47, 51, 54],
+  };
+  // baixo: [passo, nota do acorde (0, 1 ou 2), duração em passos, volume, oitava a mais]
+  const BAIXO = {
+    marcha: PARES.map((p) => (p % 4 === 0 ? [p, 0, 3, 0.5] : [p, 2, 1.5, 0.3])),
+    baiao: [[0, 0, 2.5, 0.5], [3, 0, 1.5, 0.35], [6, 2, 2, 0.4], [8, 0, 2.5, 0.5], [11, 0, 1.5, 0.35], [14, 2, 2, 0.4]],
+    corrida: PARES.map((p) => [p, 0, 1.6, 0.42, p % 8 === 6 ? 1 : 0]),
+    lento: [[0, 0, 7, 0.5], [8, 2, 3.5, 0.35], [12, 1, 3.5, 0.3]],
+  };
+  const TIMBRE = {
+    doce: { tipo: 'triangle', vol: 0.22 },
+    chip: { tipo: 'square', vol: 0.075, filtro: { f: 3200 } },
+    serra: { tipo: 'sawtooth', vol: 0.085, filtro: { f: 2600, q: 2 } },
+    flauta: { tipo: 'sine', vol: 0.24 },
+  };
+
+  const FAIXAS = [
+    { // a original: I–vi–IV–V em Dó
+      nome: 'Horta ao Sol', bpm: 112, timbre: TIMBRE.doce, baixo: BAIXO.marcha,
+      bumbo: [0, 8], caixa: [4, 12], chimbal: PARES, picado: [1, 3, 5, 7, 9, 11, 13, 15],
+      acordes: [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]],
+      melodia: [
+        72, _, 76, _, 79, _, 76, 74, 72, _, _, _, 74, _, 76, _,
+        72, _, 69, _, 72, _, 76, _, 74, _, 72, _, 69, _, _, _,
+        69, _, 72, _, 77, _, 76, _, 74, _, 72, _, 69, _, 72, _,
+        71, _, 74, _, 79, _, 77, _, 76, _, 74, _, 71, _, _, _,
+      ],
+    },
+    { // saltitante, em Sol
+      nome: 'Feira de Domingo', bpm: 124, timbre: TIMBRE.chip, baixo: BAIXO.marcha,
+      bumbo: [0, 6, 8], caixa: [4, 12], chimbal: PARES, picado: [2, 3, 6, 7, 10, 11, 14, 15],
+      acordes: [ACORDE.G, ACORDE.Em, ACORDE.C, ACORDE.D, ACORDE.G, ACORDE.Em, ACORDE.C, ACORDE.D],
+      melodia: [
+        ...oit(67, 71, 74, 71, 79, _, 74, _),
+        ...oit(76, _, 71, 76, 79, _, 76, _),
+        ...oit(72, 76, 79, 76, 81, _, 79, _),
+        ...oit(78, _, 74, 78, 81, 78, 74, _),
+        ...oit(79, _, 83, 79, 74, _, 71, _),
+        ...oit(76, 79, 76, 71, 76, _, _, _),
+        ...oit(72, 74, 76, 79, 76, 74, 72, _),
+        ...oit(74, _, 78, _, 81, 78, 74, _),
+      ],
+    },
+    { // tensa e corrida, em Lá menor
+      nome: 'Sol a Pino', bpm: 132, timbre: TIMBRE.serra, baixo: BAIXO.corrida,
+      bumbo: [0, 4, 8, 12], caixa: [4, 12], chimbal: TODOS, arpejo: true,
+      acordes: [ACORDE.Am, ACORDE.F, ACORDE.C, ACORDE.G, ACORDE.Am, ACORDE.F, ACORDE.C, ACORDE.G],
+      melodia: [
+        ...oit(69, 72, 76, 72, 69, 72, 76, 81),
+        ...oit(77, 76, 72, 69, 72, _, 69, _),
+        ...oit(67, 72, 76, 72, 79, _, 76, _),
+        ...oit(74, 71, 67, 71, 74, 79, 74, _),
+        ...oit(81, _, 76, 81, 84, _, 81, _),
+        ...oit(77, 81, 84, 81, 77, _, 72, _),
+        ...oit(76, 79, 84, 79, 76, _, 72, _),
+        ...oit(74, 79, 83, 79, 74, _, 71, _),
+      ],
+    },
+    { // calma, em Ré menor
+      nome: 'Chuva na Roça', bpm: 100, timbre: TIMBRE.flauta, baixo: BAIXO.lento, durNota: 3.4,
+      bumbo: [0, 10], caixa: [8], chimbal: PARES, arpejo: true,
+      acordes: [ACORDE.Dm, ACORDE.Bb, ACORDE.F, ACORDE.C, ACORDE.Dm, ACORDE.Bb, ACORDE.F, ACORDE.C],
+      melodia: [
+        ...oit(74, _, _, 77, 81, _, 77, _),
+        ...oit(74, _, 70, _, 77, _, _, _),
+        ...oit(72, _, _, 77, 81, _, 84, _),
+        ...oit(79, _, 76, _, 72, _, _, _),
+        ...oit(81, _, 77, 74, 77, _, 81, _),
+        ...oit(82, _, 77, _, 74, _, 77, _),
+        ...oit(81, _, 77, _, 72, _, 77, _),
+        ...oit(76, _, 79, _, 76, 74, 72, _),
+      ],
+    },
+    { // forró de 8 bits, em Fá
+      nome: 'Baile do Milharal', bpm: 140, timbre: TIMBRE.chip, baixo: BAIXO.baiao,
+      bumbo: [0, 3, 8, 11], caixa: [4, 12, 15], chimbal: TODOS, picado: [2, 6, 7, 10, 14, 15],
+      acordes: [ACORDE.F, ACORDE.Bb, ACORDE.C, ACORDE.F, ACORDE.Dm, ACORDE.Bb, ACORDE.C, ACORDE.C],
+      melodia: [
+        ...oit(77, 81, 84, 81, 77, 81, 84, _),
+        ...oit(82, 77, 74, 77, 82, _, 77, _),
+        ...oit(79, 76, 72, 76, 79, 82, 79, _),
+        ...oit(77, _, 81, _, 77, _, _, _),
+        ...oit(74, 77, 81, 77, 74, 77, 81, _),
+        ...oit(82, 81, 77, 74, 77, _, 74, _),
+        ...oit(76, 79, 76, 72, 76, 79, 84, _),
+        ...oit(82, 79, 76, 79, 84, _, _, _),
+      ],
+    },
+  ];
+
+  // só nas ondas da Rainha: Mi menor, rápida
+  const FAIXA_RAINHA = {
+    nome: 'A Rainha', bpm: 150, timbre: TIMBRE.serra, baixo: BAIXO.corrida,
+    bumbo: [0, 4, 8, 12, 14], caixa: [4, 12], chimbal: TODOS, volChimbal: 0.12, arpejo: true,
+    acordes: [ACORDE.Em, ACORDE.Em, ACORDE.C, ACORDE.D, ACORDE.Em, ACORDE.Em, ACORDE.C, ACORDE.B],
+    melodia: [
+      ...oit(76, 76, 79, 76, 83, 76, 79, 76),
+      ...oit(76, 76, 79, 76, 84, 83, 79, 76),
+      ...oit(72, 76, 79, 76, 84, _, 79, _),
+      ...oit(74, 78, 81, 78, 86, _, 81, _),
+      ...oit(83, _, 79, 83, 88, _, 83, _),
+      ...oit(86, 83, 79, 76, 79, _, 76, _),
+      ...oit(72, 76, 79, 84, 83, 79, 76, 72),
+      ...oit(71, 75, 78, 75, 83, 78, 75, _),
+    ],
+  };
+
+  let tocando = false, passo = 0, proximo = 0, timer = null;
+  let faixa = null;        // a que está tocando
+  let daOnda = null;       // a faixa sorteada para a onda atual
+  let fila = [];           // as próximas, já embaralhadas
+
+  // sorteia a faixa da próxima onda; só repete depois de tocar todas
+  function proximaFaixa() {
+    if (!fila.length) {
+      fila = FAIXAS.slice();
+      for (let i = fila.length - 1; i > 0; i--) {
+        const k = Math.floor(Math.random() * (i + 1));
+        [fila[i], fila[k]] = [fila[k], fila[i]];
+      }
+      if (fila[0] === daOnda) fila.push(fila.shift()); // não emenda a mesma na virada da lista
+    }
+    daOnda = fila.shift();
+    return daOnda.nome;
+  }
 
   function agendarPasso(p, t) {
-    const atraso = t - ac.currentTime;
-    const acorde = ACORDES[Math.floor(p / 16) % 4];
+    const fx = faixa, P = 60 / fx.bpm / 4, bus = busMusica;
+    const atraso = Math.max(0, t - ac.currentTime);
+    const acorde = fx.acordes[Math.floor(p / 16) % fx.acordes.length];
     const b = p % 16;
-    // baixo
-    if (b % 4 === 0) tom({ tipo: 'triangle', f: midi(acorde[0] - 12), dur: PASSO * 3, vol: 0.5, atraso, bus: busMusica });
-    if (b % 4 === 2) tom({ tipo: 'triangle', f: midi(acorde[2] - 12), dur: PASSO * 1.5, vol: 0.3, atraso, bus: busMusica });
-    // acorde picado
-    if (b % 2 === 1) acorde.forEach((n) => tom({ tipo: 'square', f: midi(n + 12), dur: PASSO * 0.8, vol: 0.035, atraso, bus: busMusica, filtro: { f: 2200 } }));
+    for (const [quando, grau, dur, vol, oitava = 0] of fx.baixo) {
+      if (quando === b) tom({ tipo: 'triangle', f: midi(acorde[grau] - 12 + oitava * 12), dur: P * dur, vol, atraso, bus });
+    }
+    // acompanhamento: acorde picado ou arpejo
+    if (fx.arpejo) tom({ tipo: 'square', f: midi(acorde[[0, 1, 2, 1][b % 4]] + 12), dur: P * 0.9, vol: 0.04, atraso, bus, filtro: { f: 1800 } });
+    else if (fx.picado.includes(b)) acorde.forEach((n) => tom({ tipo: 'square', f: midi(n + 12), dur: P * 0.8, vol: 0.035, atraso, bus, filtro: { f: 2200 } }));
     // melodia
-    const m = MELODIA[p % 64];
-    if (m) tom({ tipo: 'triangle', f: midi(m), dur: PASSO * 1.8, vol: 0.22, atraso, bus: busMusica });
+    const m = fx.melodia[p % fx.melodia.length];
+    if (m) tom({ ...fx.timbre, f: midi(m), dur: P * (fx.durNota || 1.8), atraso, bus });
     // percussão
-    if (b % 8 === 0) tom({ tipo: 'sine', f: 140, f2: 45, dur: 0.18, vol: 0.6, atraso, bus: busMusica });
-    if (b % 8 === 4) chiado({ dur: 0.12, vol: 0.25, f: 1800, q: 0.8, atraso, bus: busMusica });
-    if (intensa || b % 2 === 0) chiado({ dur: 0.03, vol: intensa ? 0.12 : 0.07, f: 8000, tipo: 'highpass', atraso, bus: busMusica });
+    if (fx.bumbo.includes(b)) tom({ tipo: 'sine', f: 140, f2: 45, dur: 0.18, vol: 0.6, atraso, bus });
+    if (fx.caixa.includes(b)) chiado({ dur: 0.12, vol: 0.25, f: 1800, q: 0.8, atraso, bus });
+    if (fx.chimbal.includes(b)) chiado({ dur: 0.03, vol: (fx.volChimbal || 0.07) * (b % 2 ? 0.6 : 1), f: 8000, tipo: 'highpass', atraso, bus });
   }
 
   function agendador() {
     while (proximo < ac.currentTime + 0.15) {
       agendarPasso(passo, proximo);
-      proximo += PASSO * (intensa ? 0.85 : 1);
+      proximo += 60 / faixa.bpm / 4;
       passo++;
     }
   }
 
+  // Som.musica(true) toca a faixa da onda; { rainha: true } troca pela da Rainha. Pausar e voltar segue do mesmo ponto.
   function musica(ligar, opcoes = {}) {
     if (!ac) return;
-    intensa = !!opcoes.intensa;
-    if (ligar && !tocando) {
-      tocando = true; passo = 0; proximo = ac.currentTime + 0.05;
-      timer = setInterval(agendador, 40);
-    } else if (!ligar && tocando) {
-      tocando = false; clearInterval(timer);
+    if (!ligar) {
+      if (tocando) { tocando = false; clearInterval(timer); }
+      return;
     }
+    if (!daOnda) proximaFaixa();
+    const nova = opcoes.rainha ? FAIXA_RAINHA : daOnda;
+    if (nova !== faixa) { faixa = nova; passo = 0; }
+    if (!tocando) {
+      tocando = true; proximo = ac.currentTime + 0.05;
+      passo -= passo % 16; // volta ao começo do compasso
+      timer = setInterval(agendador, 40);
+    }
+  }
+
+  // feira e escolha de melhoria: a música segue tocando, abafada e mais baixa
+  function abafar(sim) {
+    if (!ac) return;
+    filtroMusica.frequency.setTargetAtTime(sim ? 650 : 18000, ac.currentTime, 0.12);
+    busMusica.gain.setTargetAtTime(sim ? 0.17 : 0.22, ac.currentTime, 0.12);
   }
 
   function alternarMudo() {
@@ -174,5 +318,5 @@ const Som = (() => {
     return mudo;
   }
 
-  return { iniciar, tocar, musica, alternarMudo, get mudo() { return mudo; } };
+  return { iniciar, tocar, musica, proximaFaixa, abafar, alternarMudo, get mudo() { return mudo; }, get faixa() { return faixa && faixa.nome; } };
 })();
