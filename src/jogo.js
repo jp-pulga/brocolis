@@ -523,8 +523,10 @@ function atualizarEstados(e, dt) {
 function atualizarPoderes(dt, movendo) {
   jogo.defesa = Math.max(0, jogo.defesa - dt);
   jogo.parado = movendo ? 0 : jogo.parado + dt;
-  jogo.corrida = movendo ? jogo.corrida + dt : 0;
-  if (classe('corredor') && jogo.corrida >= 5) {
+  // Ao inverter a direção, as teclas podem se anular por alguns instantes.
+  if (movendo) jogo.corrida += dt;
+  else if (jogo.parado >= 0.3) jogo.corrida = 0;
+  if (movendo && classe('corredor') && jogo.corrida >= 5) {
     jogo.corrida = 0;
     rajada(jogo.jogador, 16, 8 + jogo.nivel);
   }
@@ -2151,6 +2153,7 @@ function atualizar(dt) {
 
   // movimento do jogador
   const { dx, dy } = direcaoEntrada();
+  const xAnterior = j.x, yAnterior = j.y;
   j.x = clamp(j.x + dx * velocidadeJogador() * dt, 20, MUNDO.w - 20);
   j.y = clamp(j.y + dy * velocidadeJogador() * dt, 20, MUNDO.h - 20);
   if (dx) j.olhar = Math.sign(dx);
@@ -2158,7 +2161,8 @@ function atualizar(dt) {
   j.invuln = Math.max(0, j.invuln - dt);
   jogo.tremor = Math.max(0, jogo.tremor - dt);
 
-  atualizarPoderes(dt, dx || dy);
+  const movendo = classe('corredor') ? j.x !== xAnterior || j.y !== yAnterior : dx || dy;
+  atualizarPoderes(dt, movendo);
   // regeneração: cada ponto = 1 de vida a cada ~(5 / ponto) segundos
   if (!classe('cacto') && jogo.atrib.regen > 0) {
     jogo.timerRegen += dt * jogo.atrib.regen / 5;
