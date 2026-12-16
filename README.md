@@ -17,21 +17,25 @@ Abra o `index.html` no navegador. Não precisa instalar nada.
 
 ## Ondas
 
-As 15 ondas seguem um roteiro (tabela `ONDAS` em `src/jogo.js`): duração, ritmo, quais pragas e o quanto
-elas são fortes. Cada praga estreia numa onda (lagarta na 2, lesma na 4, besouro na 6, vespa na 8), e há ondas especiais:
+A campanha tem 15 ondas. Cada espécie ganha vida e dano por onda conforme a tabela `PRAGAS` em `src/jogo.js`.
+A Feira mostra a próxima onda. O jogo sorteia os encontros no início da partida e mantém o resultado ao trocar ofertas.
 
-- **Horda** (ondas 5, 10 e 14): três ataques de pulgões em ordem sorteada, sem repetição. O Cerco deixa uma saída larga, a Pinça deixa duas saídas opostas e Três frentes deixa três passagens. A mesma regra vale para as hordas do modo infinito.
-- **Elite** (ondas 8 e 12): Lesma Gigante (invoca pulgões) e Besouro Blindado (atira em leque). Largam muitas sementes e um tomate.
-- **Final** (onda 15): a Lagarta-Rainha.
+| Perigo | Vida e dano adicionais | Novidades acumuladas a partir deste nível |
+| --- | --- | --- |
+| 0 | 0% | Pulgão, Lagarta, Lesma, Besouro, Vespa e uma Rainha na onda 15 |
+| 1 | 0% | Joaninha Enfermeira na 7 e Casulo na 12 |
+| 2 | 0% | Elite ou horda na onda 9 |
+| 3 | 12% | Mariposa na 10 |
+| 4 | 26% | Joaninha na 3, Casulo na 5 e Mariposa na 7. Encontros nas ondas 7, 10 e 13 |
+| 5 | 40% | Duas Rainhas na onda 15 |
 
-A feira mostra o que vem na próxima onda.
+A Joaninha cura uma praga comum ferida por vez. O Casulo solta dois pulgões ao morrer, respeitando o limite global.
+A Mariposa acelera pragas comuns próximas em 30%. Auras sobrepostas não acumulam velocidade.
 
-**Perigo** (tabela `PERIGOS`): seis níveis, de 0 a 5, escolhidos na tela inicial. Cada um multiplica a vida, o dano,
-a velocidade e o ritmo das pragas; do 3 em diante as elites têm mais vida, e no 5 vêm duas Rainhas.
-Vencer num nível libera o seguinte.
-
-**Modo infinito** (`ondaInfinita`): depois da onda 15 as ondas são geradas, 18% mais duras a cada uma.
-A cada cinco a Rainha volta, 60% mais forte; no meio do caminho há hordas e elites.
+- **Horda** — três ataques de pulgões em ordem sorteada, sem repetição. O Cerco deixa uma saída larga, a Pinça deixa duas saídas opostas e Três frentes deixa três passagens.
+- **Elite** — a segunda fase começa com 60% de vida ou após 25 segundos de combate, o que vier primeiro. A Lesma Gigante troca invocações de lesmas por poças de gosma, o Besouro Blindado dispara duas rajadas e o Grilo Saltador encadeia dois saltos. Sobreviver basta para avançar. Abater a elite garante um item lendário sem penalidades ao fim da onda.
+- **Colheita** — melhorias de nível e o Saco de Adubo aumentam esse atributo. Cada ponto rende uma semente e um XP no fim da onda. Após o pagamento, a Colheita aumenta 5%, arredondando o ganho para cima, durante a campanha.
+- **Modo infinito** — a vida das pragas comuns aumenta 18% por onda. A Rainha volta a cada cinco ondas com mais 1.560 de vida base por retorno. Hordas e elites continuam restritas ao Perigo 2 ou superior. A Colheita continua pagando sem crescimento automático.
 
 ## Feira da Horta
 
