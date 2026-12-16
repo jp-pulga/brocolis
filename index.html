@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
-  <link rel="stylesheet" href="style.css?v=6d9f39df">
+  <link rel="stylesheet" href="style.css?v=36-24">
 </head>
 <body>
   <canvas id="jogo"></canvas>
@@ -28,7 +28,8 @@
       <p class="dica so-teclado">Mover: <b>WASD</b> ou <b>setas</b> · As armas atiram sozinhas · Pausa: <b>Esc</b> · Som: <b>M</b></p>
       <p class="dica so-toque">Mover: <b>arraste o dedo</b> na tela · As armas atiram sozinhas</p>
       <h3 class="centro">Classes do Brocolator</h3>
-      <p class="dica">Combine quantas quiser, ou nenhuma. Os efeitos somam; a arma inicial é a da primeira escolhida.</p>
+      <p class="dica">Escolha uma classe para toda a partida. As armas podem mudar na feira.</p>
+      <div id="filtros-classe"></div>
       <div id="opcoes-classe" class="cartas"></div>
       <div class="rodape-inicio">
         <div id="resumo-classes" class="resumo"></div>
@@ -98,7 +99,7 @@
         <div id="itens-loja" class="cartas"></div>
         <div class="linha-baixo">
           <div class="caixa"><h3>Itens</h3><div id="lista-itens" class="grade"></div></div>
-          <div class="caixa"><h3>Armas (<span id="qtd-armas"></span>/6)</h3><div id="lista-armas" class="grade"></div></div>
+          <div class="caixa"><h3>Armas (<span id="qtd-armas"></span>)</h3><div id="lista-armas" class="grade"></div></div>
         </div>
       </div>
       <div class="feira-dir">
@@ -140,14 +141,14 @@
       <p id="fim-novidade" class="novidade"></p>
       <button id="btn-infinito" class="primario oculta">Seguir no modo infinito</button>
       <button id="btn-reiniciar" class="primario">Jogar de novo</button>
-      <button id="btn-classes">Trocar classes</button>
+      <button id="btn-classes">Trocar classe</button>
     </div>
   </div>
 
   <div id="avisos" aria-live="polite"></div>
 
-  <script src="src/arte.js"></script>
+  <script src="src/arte.js?v=36-24"></script>
   <script src="src/som.js?v=33ca4aac"></script>
-  <script src="src/jogo.js?v=5795f73d"></script>
+  <script src="src/jogo.js?v=36-24"></script>
 </body>
 </html>
