@@ -379,6 +379,101 @@ const Arte = (() => {
       '.kTTTtk.',
       '..kkkk..',
     ],
+    // ---------- estruturas (na arena e, as mesmas, como ícone na loja) ----------
+    est_girassol: [
+      '..kkkkk..',
+      '.kyyyyyk.',
+      'kyyTTTyyk',
+      'kyTeTeTyk',
+      'kyTTTTTyk',
+      'kyyTTTyyk',
+      '.kyyyyyk.',
+      '..kkGkk..',
+      '.kGkGk...',
+      '..kkGkGk.',
+      '.kkkGkkk.',
+      '.koooook.',
+      '..kkkkk..',
+    ],
+    est_ardida: [
+      '....kGk..',
+      '...kGk...',
+      '..kkrkk..',
+      '.krrwrrk.',
+      'krrrrrrrk',
+      'krrkkkrrk',
+      'krrkekrrk',
+      '.krrrrrk.',
+      '..kkrkk..',
+      '.kTTTTTk.',
+      '..kkkkk..',
+    ],
+    est_morteiro: [
+      '...kGk...',
+      '.kkkGkkk.',
+      'kYYkkkYYk',
+      'kYkeeekYk',
+      'kYkeeekYk',
+      'kYYkkkYYk',
+      'kYYYYYYYk',
+      '.kkkkkkk.',
+      '.kSsssSk.',
+      '..kkkkk..',
+    ],
+    est_hortela: [
+      '...kkk...',
+      '..klLlk..',
+      '.kkGlGkk.',
+      'klGkGkGlk',
+      'kGlGGGlGk',
+      '.kkGGGkk.',
+      '...kGk...',
+      '.kkkkkkk.',
+      '.kwwrwwk.',
+      '..kkkkk..',
+    ],
+    est_canteiro: [
+      '..G.....G..',
+      '.kGk.r.kGk.',
+      '..G.kGk.G..',
+      'kkkkkkkkkkk',
+      'kTtTTtTTtTk',
+      'kTTTTTTTTTk',
+      'kkkkkkkkkkk',
+    ],
+    est_abelha_0: ['kwk.kwk.', 'kwwkwwk.', '.kkkkkk.', 'kyykykyk', 'keykykyk', '.kkkkkk.'],
+    est_abelha_1: ['........', 'kwwkkwwk', '.kkkkkk.', 'kyykykyk', 'keykykyk', '.kkkkkk.'],
+    mina_0: ['.kkkk.', 'kTTtTk', 'kTrTTk', '.kkkk.'],
+    mina_1: ['.kkkk.', 'kTTtTk', 'kToTTk', '.kkkk.'],
+    tiro_girassol: ['.kk.', 'kTyk', 'kTTk', '.kk.'],
+    item_batata: [
+      '...kk...',
+      '..kGlk..',
+      '.kkkkkk.',
+      'kTTtTTTk',
+      'kTrTTtTk',
+      'kTTTTTTk',
+      '.kkkkkk.',
+    ],
+    item_ferramentas: [
+      '..kkkk..',
+      '.kk..kk.',
+      'kkkkkkkk',
+      'krrrrrrk',
+      'krrykrrk',
+      'kooooook',
+      'kkkkkkkk',
+    ],
+    item_almanaque: [
+      'kkkkkkk',
+      'kbCCCCk',
+      'kbCllCk',
+      'kbCGGCk',
+      'kbCCCCk',
+      'kbCCCCk',
+      'kbwwwwk',
+      'kkkkkkk',
+    ],
     // ---------- interface ----------
     cadeado: [
       '.kssk.',
@@ -405,6 +500,16 @@ const Arte = (() => {
   // Cada classe tem a sua peça, num lugar diferente do corpo, para poderem ser combinadas.
   // x, y: posição em relação ao canto do sprite do brócolis · atras: desenhada antes dele
   const ACESSORIOS = {
+    inventor: { x: -4, y: 6, linhas: [ // chave de boca
+      '.k.k.',
+      'ksksk',
+      'ksssk',
+      '.ksk.',
+      '.ksk.',
+      '.ksk.',
+      '.ksk.',
+      '..k..',
+    ] },
     semeador: { x: -6, y: -1, atras: true, linhas: [ // girassol
       '..kkk..',
       '.kyyyk.',
@@ -483,6 +588,10 @@ const Arte = (() => {
   };
   // tela do herói: maior que o brócolis, com ele no centro, para caber o que passa da silhueta
   const HEROI = { w: 32, h: 28, ox: 8, oy: 6 };
+
+  // o ícone de loja das estruturas é o próprio desenho delas
+  for (const id of ['girassol', 'ardida', 'morteiro', 'hortela', 'canteiro']) SPR['item_' + id] = SPR['est_' + id];
+  SPR.item_abelha = SPR.est_abelha_0;
 
   // a rainha é a lagarta recolorida (laranja e vermelha)
   for (const q of [0, 1]) SPR['rainha_' + q] = SPR['lagarta_' + q].map((l) => l.replace(/Y/g, 'r').replace(/y/g, 'Y'));

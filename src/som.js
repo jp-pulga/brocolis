@@ -1,11 +1,20 @@
 // Sons do Brocolator — tudo sintetizado com Web Audio (sem arquivos).
 // Uso: Som.iniciar() num clique; Som.tocar('nome'); Som.musica(true/false); Som.proximaFaixa() a cada onda;
-// Som.abafar(true/false) na feira; Som.alternarMudo().
+// Som.abafar(true/false) na feira; Som.alternarMudo(); Som.volume('musica' | 'efeitos', 0..1) (sem valor, só lê).
 'use strict';
 
 const Som = (() => {
   let ac = null, mestre = null, busEfeitos = null, busMusica = null, filtroMusica = null, ruido = null;
-  let mudo = false;
+  let mudo = false, abafado = false;
+  // volume de cada canal escolhido pela pessoa (0 a 1), multiplica o ganho base do canal
+  const vol = { musica: 1, efeitos: 1 };
+  const GANHO = { efeitos: 0.55, musica: 0.22, musicaAbafada: 0.17 };
+  try {
+    const v = JSON.parse(localStorage.getItem('brocolis-volumes'));
+    for (const k of ['musica', 'efeitos']) if (v && Number.isFinite(v[k])) vol[k] = Math.min(1, Math.max(0, v[k]));
+  } catch { /* sem storage */ }
+  const ganhoEfeitos = () => GANHO.efeitos * vol.efeitos;
+  const ganhoMusica = () => (abafado ? GANHO.musicaAbafada : GANHO.musica) * vol.musica;
   const ultimo = {}; // limita repetição do mesmo som
 
   function iniciar() {
@@ -17,8 +26,8 @@ const Som = (() => {
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 4;
     mestre.connect(comp).connect(ac.destination);
-    busEfeitos = ac.createGain(); busEfeitos.gain.value = 0.55; busEfeitos.connect(mestre);
-    busMusica = ac.createGain(); busMusica.gain.value = 0.22;
+    busEfeitos = ac.createGain(); busEfeitos.gain.value = ganhoEfeitos(); busEfeitos.connect(mestre);
+    busMusica = ac.createGain(); busMusica.gain.value = ganhoMusica();
     filtroMusica = ac.createBiquadFilter(); filtroMusica.type = 'lowpass'; filtroMusica.frequency.value = 18000; filtroMusica.Q.value = 0.7;
     busMusica.connect(filtroMusica).connect(mestre);
     // ruído branco reaproveitado
@@ -80,6 +89,9 @@ const Som = (() => {
     enxada:  () => chiado({ dur: 0.12, vol: 0.2, f: 1800, f2: 500, q: 1.5 }),
     foice:   () => chiado({ dur: 0.18, vol: 0.18, f: 3500, f2: 900, q: 2 }),
     nabo:    () => { tom({ tipo: 'sine', f: v(150), f2: 60, dur: 0.16, vol: 0.3 }); chiado({ dur: 0.08, vol: 0.15, f: 700, tipo: 'lowpass' }); },
+    // estruturas: o "tuc" da sentinela e o brotinho da hortelã e do canteiro
+    sentinela: () => tom({ tipo: 'triangle', f: v(520), f2: 260, dur: 0.06, vol: 0.08 }),
+    broto:   () => [659, 880].forEach((f, i) => tom({ tipo: 'sine', f, dur: 0.1, vol: 0.07, atraso: i * 0.05 })),
     explosao: () => { chiado({ dur: 0.45, vol: 0.4, f: 800, f2: 90, tipo: 'lowpass' }); tom({ tipo: 'sine', f: 110, f2: 40, dur: 0.35, vol: 0.4 }); },
 
     acerto:  () => tom({ tipo: 'square', f: v(240), f2: 140, dur: 0.05, vol: 0.05, filtro: { f: 1500 } }),
@@ -110,7 +122,7 @@ const Som = (() => {
 
   // intervalo mínimo entre repetições (s) — evita a parede de som com muitas armas
   const INTERVALO = { acerto: 0.035, critico: 0.05, morte: 0.04, coleta: 0.03, ervilha: 0.05, milho: 0.08, pimenta: 0.07,
-    cenoura: 0.05, abobora: 0.08, enxada: 0.06, foice: 0.08, nabo: 0.08, explosao: 0.08, aviso: 0.12, tiroInimigo: 0.08, alho: 0.4, investida: 0.15 };
+    cenoura: 0.05, abobora: 0.08, enxada: 0.06, foice: 0.08, nabo: 0.08, explosao: 0.08, aviso: 0.12, tiroInimigo: 0.08, alho: 0.4, investida: 0.15, sentinela: 0.07 };
 
   function tocar(nome, arg) {
     if (!ac || mudo || !EFEITOS[nome]) return;
@@ -306,9 +318,23 @@ const Som = (() => {
 
   // feira e escolha de melhoria: a música segue tocando, abafada e mais baixa
   function abafar(sim) {
+    abafado = sim;
     if (!ac) return;
     filtroMusica.frequency.setTargetAtTime(sim ? 650 : 18000, ac.currentTime, 0.12);
-    busMusica.gain.setTargetAtTime(sim ? 0.17 : 0.22, ac.currentTime, 0.12);
+    busMusica.gain.setTargetAtTime(ganhoMusica(), ac.currentTime, 0.12);
+  }
+
+  // volume('musica') lê; volume('musica', 0.5) muda e guarda
+  function volume(canal, v) {
+    if (!(canal in vol)) return undefined;
+    if (v === undefined) return vol[canal];
+    vol[canal] = Math.min(1, Math.max(0, Number(v) || 0));
+    try { localStorage.setItem('brocolis-volumes', JSON.stringify(vol)); } catch { /* sem storage */ }
+    if (ac) {
+      const bus = canal === 'musica' ? busMusica : busEfeitos;
+      bus.gain.setTargetAtTime(canal === 'musica' ? ganhoMusica() : ganhoEfeitos(), ac.currentTime, 0.03);
+    }
+    return vol[canal];
   }
 
   function alternarMudo() {
@@ -318,5 +344,5 @@ const Som = (() => {
     return mudo;
   }
 
-  return { iniciar, tocar, musica, proximaFaixa, abafar, alternarMudo, get mudo() { return mudo; }, get faixa() { return faixa && faixa.nome; } };
+  return { iniciar, tocar, musica, proximaFaixa, abafar, alternarMudo, volume, get mudo() { return mudo; }, get faixa() { return faixa && faixa.nome; } };
 })();

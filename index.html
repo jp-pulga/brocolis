@@ -39,6 +39,7 @@
         </div>
         <button id="btn-jogar">Jogar</button>
         <button id="btn-conquistas">Conquistas</button>
+        <button id="btn-som-config">Som</button>
       </div>
     </div>
   </div>
@@ -55,6 +56,18 @@
         <button id="btn-apagar">Apagar progresso</button>
         <button id="btn-voltar" class="primario">Voltar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Volume da música e dos efeitos (pela tela inicial) -->
+  <div id="tela-som" class="tela oculta">
+    <div class="painel">
+      <h2>Som</h2>
+      <div class="volumes">
+        <label class="volume"><span class="rotulo">Música</span><input type="range" data-canal="musica" min="0" max="100" step="5" aria-label="Volume da música"><span class="valor"></span></label>
+        <label class="volume"><span class="rotulo">Efeitos</span><input type="range" data-canal="efeitos" min="0" max="100" step="5" aria-label="Volume dos efeitos"><span class="valor"></span></label>
+      </div>
+      <button id="btn-voltar-som" class="primario">Voltar</button>
     </div>
   </div>
 
@@ -111,6 +124,10 @@
   <div id="tela-pausa" class="tela oculta">
     <div class="painel">
       <h2>Pausado</h2>
+      <div class="volumes">
+        <label class="volume"><span class="rotulo">Música</span><input type="range" data-canal="musica" min="0" max="100" step="5" aria-label="Volume da música"><span class="valor"></span></label>
+        <label class="volume"><span class="rotulo">Efeitos</span><input type="range" data-canal="efeitos" min="0" max="100" step="5" aria-label="Volume dos efeitos"><span class="valor"></span></label>
+      </div>
       <button id="btn-continuar" class="primario">Continuar</button>
     </div>
   </div>
