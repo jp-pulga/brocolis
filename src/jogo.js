@@ -833,6 +833,11 @@ function esconderTelas() {
 function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.iniciar(); Som.abafar(false); Som.musica(true, { rainha: ondaDeRainha() }); }
 function comecar() { Som.iniciar(); novoJogo(); anunciarOnda(); esconderTelas(); Som.musica(false); Som.proximaFaixa(); Som.abafar(false); Som.musica(true); Som.tocar('inicioOnda'); }
 
+const maisOpcoes = $('mais-opcoes');
+maisOpcoes.onclick = () => {
+  maisOpcoes.setAttribute('aria-expanded', maisOpcoes.getAttribute('aria-expanded') !== 'true');
+};
+
 $('btn-jogar').onclick = comecar;
 $('btn-reiniciar').onclick = comecar;
 $('btn-classes').onclick = () => { jogo = null; desenharClasses(); mostrar('tela-inicio'); };
@@ -1177,7 +1182,9 @@ function desenharClasses() {
     b.onclick = () => {
       filtroClasse = grupo;
       desenharClasses();
-      filtros.querySelector('.escolhido').focus({ preventScroll: true });
+      const ativo = filtros.querySelector('.escolhido');
+      ativo.focus({ preventScroll: true });
+      if (filtros.scrollWidth > filtros.clientWidth) ativo.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
     filtros.append(b);
   }
@@ -2404,6 +2411,8 @@ function redimensionar() {
   // mostra ~1000 x 680 do mundo (680 x 1000 com a tela em pé); o fator é inteiro para os pixels ficarem iguais
   const [vw, vh] = canvas.height > canvas.width ? [680, 1000] : [1000, 680];
   K = Math.max(1, Math.round(Math.min(canvas.width / (vw / ART), canvas.height / (vh / ART))));
+  // Aproxima a câmera no celular mantendo os pixels inteiros.
+  if (Math.min(innerWidth, innerHeight) <= 640) K += Math.max(1, Math.round(K * 0.25));
   baixa.width = Math.ceil(canvas.width / K);
   baixa.height = Math.ceil(canvas.height / K);
 }

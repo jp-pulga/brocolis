@@ -358,3 +358,31 @@ body.toque.na-onda .hud-botoes { display: flex; }
 @media (max-height: 650px) and (min-width: 901px), (max-height: 640px) and (orientation: portrait) {
   #tela-inicio .rodape-inicio { position: static; }
 }
+
+#mais-opcoes { display: none; }
+@media (max-width: 640px) and (orientation: portrait) {
+  #tela-inicio { padding: 0; }
+  #tela-inicio .painel { display: block; max-width: 480px; max-height: 100%; padding: 16px 12px; }
+  #tela-inicio .painel > p, #logo-heroi { display: none; }
+  #tela-inicio h1 { font-size: clamp(21px, 7vw, 30px); margin: 6px 0 14px; }
+  #filtros-classe { flex-wrap: nowrap; overflow-x: auto; justify-content: start; padding: 6px 3px; }
+  #filtros-classe button { flex: none; min-height: 48px; font-size: 12px; }
+  #opcoes-classe { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #opcoes-classe .classe { padding: 10px 4px; }
+  #opcoes-classe .icone, #opcoes-classe .icone img { height: 92px; max-width: 100%; object-fit: contain; }
+  #opcoes-classe .nome { font-size: 28px; line-height: 1; }
+  #tela-inicio .painel > .rodape-inicio {
+    position: sticky; top: auto; bottom: -16px; padding: 8px 0 16px; margin: 0 0 -16px;
+    max-height: 65dvh; overflow-y: auto;
+  }
+  #resumo-classes { font-size: 23px; padding: 10px; }
+  .resumo-titulo { font-size: 12px; }
+  #mais-opcoes { display: block; width: 100%; font: 24px var(--corpo); padding: 8px; }
+  #mais-opcoes::before { content: '▸ '; }
+  #mais-opcoes[aria-expanded=true]::before { content: '▾ '; }
+  #mais-opcoes[aria-expanded=false] ~ :not(#btn-jogar) { display: none; }
+  #btn-jogar { order: 1; flex: 1 0 100%; font-size: 17px; min-height: 58px; }
+  #btn-conquistas, #btn-som-config { font-size: 12px; }
+  .rodape-inicio button { min-height: 48px; }
+  #desc-perigo { font-size: 22px; }
+}
