@@ -437,7 +437,7 @@ function xpParaNivel(n) { return (n + 3) ** 2; }
 // ---------- entrada ----------
 addEventListener('keydown', (e) => {
   teclas.add(e.key.toLowerCase());
-  if (e.key.toLowerCase() === 'm') Som.alternarMudo();
+  if (e.key.toLowerCase() === 'm') alternarSom();
   if (e.key === 'Escape' && jogo) {
     if (jogo.estado === 'jogando') { pausar(); }
     else if (jogo.estado === 'pausa') { continuar(); }
@@ -446,12 +446,59 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => {
   teclas.clear();
+  soltarManche();
   if (jogo && jogo.estado === 'jogando') pausar();
+});
+// no celular, trocar de aba ou de app nem sempre dispara o blur
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && jogo && jogo.estado === 'jogando') pausar();
 });
 function pausar() { jogo.estado = 'pausa'; mostrar('tela-pausa'); Som.musica(false); }
 
+// ---------- toque: botões de som e pausa ----------
+// Só aparecem em aparelho de toque (classe `toque` no body) e durante a onda (`na-onda`).
+let toque = matchMedia('(any-pointer: coarse)').matches;
+function marcarToque() { toque = true; document.body.classList.add('toque'); }
+if (toque) marcarToque();
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') marcarToque(); }, true);
+function alternarSom() { Som.alternarMudo(); $('btn-som').classList.toggle('mudo', Som.mudo); }
+$('btn-som').onclick = alternarSom;
+$('btn-pausa').onclick = () => { if (jogo && jogo.estado === 'jogando') pausar(); };
+
+// ---------- toque: manche virtual ----------
+// O dedo que encosta na arena vira o centro do manche; arrastar move o Brocolator, e quanto
+// mais longe do centro, mais rápido (até RAIO_MANCHE). Medidas em px de CSS.
+const RAIO_MANCHE = 56, FOLGA_MANCHE = 8;
+const manche = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
+function soltarManche(e) { if (!e || e.pointerId === manche.id) manche.id = null; }
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' || manche.id !== null || !jogo || jogo.estado !== 'jogando') return;
+  manche.id = e.pointerId;
+  manche.x0 = manche.x = e.clientX; manche.y0 = manche.y = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== manche.id) return;
+  manche.x = e.clientX; manche.y = e.clientY;
+  // se o dedo passa da borda, o centro vai atrás: dá para inverter a direção sem voltar o caminho todo
+  const dx = manche.x - manche.x0, dy = manche.y - manche.y0, d = Math.hypot(dx, dy);
+  if (d > RAIO_MANCHE) { manche.x0 += dx * (1 - RAIO_MANCHE / d); manche.y0 += dy * (1 - RAIO_MANCHE / d); }
+});
+canvas.addEventListener('pointerup', soltarManche);
+canvas.addEventListener('pointercancel', soltarManche);
+canvas.addEventListener('contextmenu', (e) => e.preventDefault()); // dedo parado não abre menu
+
+function direcaoManche() {
+  const dx = manche.x - manche.x0, dy = manche.y - manche.y0, d = Math.hypot(dx, dy);
+  if (d < FOLGA_MANCHE) return { dx: 0, dy: 0 };
+  const f = Math.min(1, d / (RAIO_MANCHE * 0.75)); // velocidade cheia antes de chegar à borda
+  return { dx: dx / d * f, dy: dy / d * f };
+}
+
 function direcaoEntrada() {
   if (window.__piloto) return window.__piloto(); // gancho para o robô dos testes de balanceamento
+  if (manche.id !== null) return direcaoManche();
   let dx = 0, dy = 0;
   if (teclas.has('a') || teclas.has('arrowleft')) dx -= 1;
   if (teclas.has('d') || teclas.has('arrowright')) dx += 1;
@@ -463,9 +510,17 @@ function direcaoEntrada() {
 
 // ---------- telas (HTML) ----------
 const TELAS = ['tela-inicio', 'tela-conquistas', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim'];
-function mostrar(id) { TELAS.forEach((t) => $(t).classList.toggle('oculta', t !== id)); }
-function esconderTelas() { TELAS.forEach((t) => $(t).classList.add('oculta')); }
-function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.musica(true, { intensa: ondaDeRainha() }); }
+function mostrar(id) {
+  soltarManche();
+  document.body.classList.remove('na-onda');
+  TELAS.forEach((t) => $(t).classList.toggle('oculta', t !== id));
+}
+function esconderTelas() {
+  TELAS.forEach((t) => $(t).classList.add('oculta'));
+  document.body.classList.add('na-onda');
+  $('btn-som').classList.toggle('mudo', Som.mudo);
+}
+function continuar() { jogo.estado = 'jogando'; esconderTelas(); Som.iniciar(); Som.musica(true, { intensa: ondaDeRainha() }); }
 function comecar() { Som.iniciar(); novoJogo(); anunciarOnda(); esconderTelas(); Som.musica(false); Som.musica(true); Som.tocar('inicioOnda'); }
 
 $('btn-jogar').onclick = comecar;
@@ -1604,8 +1659,9 @@ function redimensionar() {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(innerWidth * dpr);
   canvas.height = Math.round(innerHeight * dpr);
-  // mostra ~1000 x 680 do mundo; o fator é inteiro para os pixels ficarem iguais
-  K = Math.max(1, Math.round(Math.min(canvas.width / (1000 / ART), canvas.height / (680 / ART))));
+  // mostra ~1000 x 680 do mundo (680 x 1000 com a tela em pé); o fator é inteiro para os pixels ficarem iguais
+  const [vw, vh] = canvas.height > canvas.width ? [680, 1000] : [1000, 680];
+  K = Math.max(1, Math.round(Math.min(canvas.width / (vw / ART), canvas.height / (vh / ART))));
   baixa.width = Math.ceil(canvas.width / K);
   baixa.height = Math.ceil(canvas.height / K);
 }
@@ -1742,6 +1798,15 @@ function desenhar() {
         bctx.fillRect(bx(p.x), by(p.y), p.vida > 0.3 ? 2 : 1, p.vida > 0.3 ? 2 : 1);
       }
     }
+
+    // manche do toque: base onde o dedo encostou e o pino onde ele está
+    if (manche.id !== null && jogo.estado === 'jogando') {
+      const e = (window.devicePixelRatio || 1) / K, d = direcaoManche();
+      const x0 = Math.round(manche.x0 * e), y0 = Math.round(manche.y0 * e), r = Math.round(RAIO_MANCHE * e);
+      Arte.circuloCheio(bctx, x0, y0, r, 'rgba(26,28,44,.25)');
+      Arte.anel(bctx, x0, y0, r, 'rgba(244,244,244,.55)');
+      Arte.circuloCheio(bctx, Math.round(x0 + d.dx * r * 0.75), Math.round(y0 + d.dy * r * 0.75), Math.round(r * 0.4), 'rgba(244,244,244,.6)');
+    }
   }
 
   // amplia a tela baixa
@@ -1789,16 +1854,18 @@ function textoPixel(t, x, y, tam, cor, alinhar = 'left') {
 function desenharHUD() {
   const j = jogo.jogador, u = K, W = canvas.width;
   const m = 5 * u;
-  barraPixel(m, m, 80 * u, 9 * u, j.vida / jogo.atrib.vidaMax, '#b13e53', '#e43b44',
+  // em tela estreita as barras encolhem para não encostar no cronômetro do meio
+  const lb = Math.min(80, Math.round(W * 0.28 / u)) * u;
+  barraPixel(m, m, lb, 9 * u, j.vida / jogo.atrib.vidaMax, '#b13e53', '#e43b44',
     `${Math.ceil(Math.max(0, j.vida))}/${Math.round(jogo.atrib.vidaMax)}`);
-  barraPixel(m, m + 13 * u, 80 * u, 5 * u, jogo.xp / xpParaNivel(jogo.nivel), '#257179', '#38b764');
-  textoPixel(`NV ${jogo.nivel}`, m + 84 * u, m + 15 * u, 3 * u, '#a7f070');
+  barraPixel(m, m + 13 * u, lb, 5 * u, jogo.xp / xpParaNivel(jogo.nivel), '#257179', '#38b764');
+  textoPixel(`NV ${jogo.nivel}`, m + lb + 4 * u, m + 15 * u, 3 * u, '#a7f070');
 
   // sementes
   const sem = Arte.feito('semente');
   ctx.drawImage(sem, m, m + 22 * u, sem.width * u * 2, sem.height * u * 2);
   textoPixel(String(jogo.sementes), m + 11 * u, m + 27 * u, 4 * u, '#ffcd75');
-  textoPixel(Som.mudo ? 'M: SOM OFF' : 'M: SOM ON', m, m + 38 * u, 2 * u, '#94b0c2');
+  if (!toque) textoPixel(Som.mudo ? 'M: SOM OFF' : 'M: SOM ON', m, m + 38 * u, 2 * u, '#94b0c2'); // no toque há o botão
 
   // onda e cronômetro
   const final = jogo.onda === ONDA_FINAL;
@@ -1821,7 +1888,8 @@ function desenharHUD() {
     const grupo = rainha ? rainhas : [grandao];
     const frac = grupo.reduce((t, e) => t + Math.max(0, e.vida), 0) / (grupo[0].vidaMax * (rainha ? Math.max(grupo.length, jogo.rainhasNaOnda || 1) : 1));
     const nome = semAcento(PRAGAS[grandao.id].nome).toUpperCase() + (rainha && jogo.rainhasNaOnda > 1 ? ` X${rainhas.length}` : '');
-    barraPixel(W / 2 - 90 * u, m + 22 * u, 180 * u, 6 * u, frac, '#ef7d57', '#ffcd75', nome);
+    const lg = Math.min(180 * u, W - 90 * u); // em tela estreita não cobre o contador de sementes
+    barraPixel(W / 2 - lg / 2, m + 22 * u, lg, 6 * u, frac, '#ef7d57', '#ffcd75', nome);
   }
 
   // aviso grande no meio da tela (início de onda, horda, elite)
