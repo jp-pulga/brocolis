@@ -2720,6 +2720,9 @@ function quadro(agora) {
   for (let i = 0; i < vezes; i++) {
     if (jogo && jogo.estado === 'jogando') atualizar(dt);
     else if (jogo && jogo.estado === 'coletando') atualizarColeta(dt);
+    // fora do 'jogando' o atualizar() não roda: sem isso, um dano no último instante
+    // (fim da onda, morte, pausa) deixava a câmera tremendo para sempre atrás das telas
+    if (jogo && jogo.estado !== 'jogando') jogo.tremor = Math.max(0, jogo.tremor - dt);
   }
   const t1 = performance.now();
   desenhar();
