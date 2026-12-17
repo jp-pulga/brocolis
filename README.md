@@ -7,6 +7,11 @@ você só se move, coleta sementes (XP + dinheiro) e monta o seu personagem entr
 
 Abra o `index.html` no navegador. Não precisa instalar nada.
 
+Escolha português ou inglês pelo botão de idioma. A preferência fica salva em `brocolator-idioma`.
+Selecione o herói e depois o local de deploy. **Aleatório** evita repetir o último cenário.
+Também dá para escolher Horta, Clareira, Geada, Outono ou Bosque Lunar. A escolha vale para
+a partida e suas repetições. Ao reabrir a seleção de local, o padrão volta a ser Aleatório.
+
 - **Mover:** WASD ou setas · **Pausa:** Esc · **Som:** M (liga e desliga tudo)
 - **Volume:** a música e os efeitos têm volumes separados, na tela de Pausa e no botão **Som** da tela inicial (ficam salvos no navegador)
 - **No celular ou tablet:** arraste o dedo na arena; onde o dedo encosta vira o centro do manche. Funciona em pé e deitado. Os botões do canto de cima ligam o som e pausam.
@@ -97,25 +102,36 @@ Dano %; estrutura não dá crítico nem rouba vida. Agulha de Cacto e Fermento v
 
 O progresso fica no navegador (`localStorage`, chave `brocolator-progresso`): conquistas, recordes por
 classe, Perigo liberado e a última classe escolhida. A tela **Conquistas** mostra tudo e
-tem o botão para apagar. Cada conquista (tabela `CONQUISTAS`) libera uma coisa:
+tem o botão para apagar. As recompensas ficam na tabela `CONQUISTAS`.
 
 | Conquista | Como | Libera |
 | --- | --- | --- |
 | Calo na mão | Chegue à onda 10 | Classe Capinador |
 | Horta salva | Derrote a Lagarta-Rainha | Classe Feirante |
-| Caça grande | Derrote uma elite | Arma Porrete de Nabo |
-| Dedetizador | Elimine 500 pragas, somando as partidas | Arma Foice de Colheita |
-| Pé-de-meia | Tenha 150 sementes guardadas | Item Composteira |
-| Arsenal completo | Tenha 6 armas ao mesmo tempo | Item Agulha de Cacto |
-| Tudo combinando | Tenha 4 armas da mesma classe | Item Fermento |
-| Gosto pelo risco | Vença no Perigo 1 ou maior | Item Molho Ardido |
+| Caça grande | Derrote uma elite | Arma Porrete de Nabo e classe Artilheiro |
+| Dedetizador | Elimine 500 pragas, somando as partidas | Arma Foice de Colheita e classe Composteiro |
+| Pé-de-meia | Tenha 150 sementes guardadas | Item Composteira e classe Estoqueiro |
+| Arsenal completo | Tenha 6 armas ao mesmo tempo | Item Agulha de Cacto e classe Pimenteiro |
+| Tudo combinando | Tenha 4 armas da mesma classe | Item Fermento e classe Ramalhudo |
+| Gosto pelo risco | Vença no Perigo 1 ou maior | Item Molho Ardido e classe Cacto |
 | Casca dura | Vença no Perigo 3 ou maior | Item Coroa de Espinhos |
 | Sem hora para parar | Chegue à onda 20 no modo infinito | Item Minhocário |
+| Enxerto | Combine duas armas | Classe Enxertador |
+| Fôlego | Chegue à onda 5 | Classe Corredor |
+| Pólen | Chegue à onda 8 com o Inventor | Classe Polinizador |
+| Safra única | Vença com o Semeador | Classe Monocultor |
+| Vigia | Vença com o Guardião | Classe Espantalho |
+| Enxame | Vença com o Inventor | Classe Apicultor |
+| Bons negócios | Vença com o Feirante | Classe Mascate |
+| Frente fria | Vença na Geada | Classe Orvalhista |
+| Tempestade | Vença na Clareira | Classe Para-raios |
+| Lua cheia | Vença no Bosque Lunar | Classe Noturno |
 
 ## Classes
 
 Escolha uma das 24 classes antes de jogar. A classe fica fixa até o fim da partida, inclusive no modo infinito.
-Os filtros separam Ataque, Sobrevivência, Economia e Engenho. Capinador e Feirante continuam ligados às conquistas.
+Os filtros separam Ataque, Sobrevivência, Economia e Engenho. Perfis novos começam com Jardineiro, Ceifador, Semeador, Guardião, Catador e Inventor.
+Selecione um cadeado para ver o desafio. Classes já selecionadas ou registradas nos recordes da versão anterior continuam disponíveis.
 Se o progresso antigo tiver várias classes, vale a primeira válida e liberada. Os recordes antigos continuam visíveis.
 Sem escolha salva, o jogo começa com o Jardineiro.
 
@@ -182,6 +198,7 @@ As escolhas ficam salvas no navegador (chave `brocolator-debug`). O código fica
 
 Canvas 2D, sem dependências nem build:
 
+- `src/idioma.js` — preferência de idioma, textos fixos do HTML e função `trad` usada pelo jogo.
 - `src/jogo.js` — regras, ondas, loja e desenho. O mundo é desenhado numa tela pequena (1 pixel = 1 pixel de sprite) e ampliado por um fator inteiro, para os pixels ficarem nítidos.
 - `src/arte.js` — sprites em pixel art (grades de letras + paleta Sweetie 16) e o chão da horta.
 - `src/som.js` — efeitos e música sintetizados com Web Audio (tecla **M** liga/desliga). São cinco faixas (tabela `FAIXAS`) sorteadas sem repetir, uma por onda, mais a da Rainha; na feira a música segue abafada.
