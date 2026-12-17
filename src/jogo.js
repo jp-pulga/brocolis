@@ -40,11 +40,11 @@ const PERIGOS = [
   { antecipar: true, vida: 1.40, dano: 1.40, rainhas: 2 },
 ];
 function descPerigo(n) {
-  if (!n) return 'A horta como ela é.';
-  const partes = [n >= 3 ? 'Joaninha, Casulo e Mariposa' : 'Joaninha e Casulo'];
-  if (n >= 2) partes.push(n >= 4 ? 'pragas mais cedo e 3 encontros de elite ou horda' : '1 elite ou horda');
-  if (n >= 3) partes.push('+' + Math.round((PERIGOS[n].vida - 1) * 100) + '% de vida e dano');
-  if (n === 5) partes.push('2 Rainhas na onda final');
+  if (!n) return trad('A horta como ela é.', 'The garden as usual.');
+  const partes = [n >= 3 ? trad('Joaninha, Casulo e Mariposa', 'Ladybug, Cocoon and Moth') : trad('Joaninha e Casulo', 'Ladybug and Cocoon')];
+  if (n >= 2) partes.push(n >= 4 ? trad('pragas mais cedo e 3 encontros de elite ou horda', 'earlier pests and 3 elite or horde encounters') : trad('1 elite ou horda', '1 elite or horde'));
+  if (n >= 3) partes.push('+' + Math.round((PERIGOS[n].vida - 1) * 100) + trad('% de vida e dano', '% health and damage'));
+  if (n === 5) partes.push(trad('2 Rainhas na onda final', '2 Queens in the final wave'));
   return partes.join(' · ') + '.';
 }
 
@@ -114,11 +114,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // conquistas: { id: true } · pragas: total eliminado em todas as partidas
 // recordes: por classe (ou 'nenhuma'): { onda, vitorias, perigo (maior vencido, -1 = nenhum) }
 const CHAVE_SAVE = 'brocolator-progresso';
-function saveVazio() { return { v: 1, perigoMax: 0, perigo: 0, classes: [], conquistas: {}, pragas: 0, recordes: {} }; }
+function saveVazio() { return { v: 2, veteranas: [], perigoMax: 0, perigo: 0, classes: [], conquistas: {}, pragas: 0, recordes: {} }; }
 function carregarSave() {
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE_SAVE));
-    if (s && s.v === 1) {
+    if (s && (s.v === 1 || s.v === 2)) {
       // só aproveita o campo que tem o tipo certo; o resto volta ao padrão
       const o = saveVazio();
       const objeto = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -134,6 +134,9 @@ function carregarSave() {
           if (objeto(r) && inteiro(r.onda)) o.recordes[k] = { onda: r.onda, vitorias: inteiro(r.vitorias) ? r.vitorias : 0, perigo: Number.isFinite(r.perigo) ? r.perigo : -1 };
         }
       }
+      // Preserve as classes já usadas sem conceder conquistas ou itens retroativamente.
+      if (s.v === 1) o.veteranas = [...new Set([...o.classes, ...Object.keys(o.recordes).flatMap(k => k.split('+'))])];
+      else if (Array.isArray(s.veteranas)) o.veteranas = s.veteranas.filter(id => typeof id === 'string');
       return o;
     }
   } catch { /* sem storage ou dado estragado: começa do zero */ }
@@ -145,26 +148,44 @@ function gravarSave() {
 let save = carregarSave();
 
 // ---------- conquistas ----------
-// Cada conquista libera uma classe, uma arma ou um item. O que não está aqui já começa liberado.
+// Algumas conquistas também liberam uma classe.
 const CONQUISTAS = [
-  { id: 'onda10',     nome: 'Calo na mão',        desc: 'Chegue à onda 10.',                               libera: { tipo: 'classe', id: 'capinador' } },
-  { id: 'vitoria',    nome: 'Horta salva',        desc: 'Derrote a Lagarta-Rainha.',                       libera: { tipo: 'classe', id: 'feirante' } },
-  { id: 'elite',      nome: 'Caça grande',        desc: 'Derrote uma elite.',                              libera: { tipo: 'arma', id: 'nabo' } },
-  { id: 'pragas500',  nome: 'Dedetizador',        desc: 'Elimine 500 pragas, somando as partidas.',        libera: { tipo: 'arma', id: 'foice' } },
-  { id: 'poupador',   nome: 'Pé-de-meia',         desc: 'Tenha 150 sementes guardadas.',                   libera: { tipo: 'item', id: 'composteira' } },
-  { id: 'arsenal',    nome: 'Arsenal completo',   desc: 'Tenha 6 armas ao mesmo tempo.',                   libera: { tipo: 'item', id: 'agulha' } },
-  { id: 'conjunto4',  nome: 'Tudo combinando',    desc: 'Tenha 4 armas da mesma classe.',                  libera: { tipo: 'item', id: 'fermento' } },
-  { id: 'perigo1',    nome: 'Gosto pelo risco',   desc: 'Vença no Perigo 1 ou maior.',                     libera: { tipo: 'item', id: 'molho' } },
-  { id: 'perigo3',    nome: 'Casca dura',         desc: 'Vença no Perigo 3 ou maior.',                     libera: { tipo: 'item', id: 'coroa' } },
-  { id: 'infinito20', nome: 'Sem hora para parar', desc: 'Chegue à onda 20 no modo infinito.',             libera: { tipo: 'item', id: 'minhocario' } },
+  { id: 'onda10',     nome: trad('Calo na mão', 'Calloused Hands'),        desc: trad('Chegue à onda 10.', 'Reach wave 10.'),                               libera: { tipo: 'classe', id: 'capinador' } },
+  { id: 'vitoria',    nome: trad('Horta salva', 'Garden Saved'),        desc: trad('Derrote a Lagarta-Rainha.', 'Defeat the Caterpillar Queen.'),                       libera: { tipo: 'classe', id: 'feirante' } },
+  { id: 'elite',      nome: trad('Caça grande', 'Big Game'),        desc: trad('Derrote uma elite.', 'Defeat an elite.'),                              classeExtra: 'artilheiro', libera: { tipo: 'arma', id: 'nabo' } },
+  { id: 'pragas500',  nome: trad('Dedetizador', 'Exterminator'),        desc: trad('Elimine 500 pragas, somando as partidas.', 'Defeat 500 pests across runs.'),        classeExtra: 'composteiro', libera: { tipo: 'arma', id: 'foice' } },
+  { id: 'poupador',   nome: trad('Pé-de-meia', 'Nest Egg'),         desc: trad('Tenha 150 sementes guardadas.', 'Save up 150 seeds.'),                   classeExtra: 'estoqueiro', libera: { tipo: 'item', id: 'composteira' } },
+  { id: 'arsenal',    nome: trad('Arsenal completo', 'Full Arsenal'),   desc: trad('Tenha 6 armas ao mesmo tempo.', 'Equip 6 weapons at once.'),                   classeExtra: 'pimenteiro', libera: { tipo: 'item', id: 'agulha' } },
+  { id: 'conjunto4',  nome: trad('Tudo combinando', 'Matching Set'),    desc: trad('Tenha 4 armas da mesma classe.', 'Equip 4 weapons of the same class.'),                  classeExtra: 'ramalhudo', libera: { tipo: 'item', id: 'fermento' } },
+  { id: 'perigo1',    nome: trad('Gosto pelo risco', 'Risk Taker'),   desc: trad('Vença no Perigo 1 ou maior.', 'Win on Danger 1 or higher.'),                     classeExtra: 'cacto', libera: { tipo: 'item', id: 'molho' } },
+  { id: 'perigo3',    nome: trad('Casca dura', 'Thick Skin'),         desc: trad('Vença no Perigo 3 ou maior.', 'Win on Danger 3 or higher.'),                     libera: { tipo: 'item', id: 'coroa' } },
+  { id: 'infinito20', nome: trad('Sem hora para parar', 'No Bedtime'), desc: trad('Chegue à onda 20 no modo infinito.', 'Reach wave 20 in endless mode.'),             libera: { tipo: 'item', id: 'minhocario' } },
+  { id: 'fusao', nome: trad('Enxerto', 'Graft'), desc: trad('Combine duas armas.', 'Merge two weapons.'), libera: { tipo: 'classe', id: 'enxertador' } },
+  { id: 'onda5', nome: trad('Fôlego', 'Stamina'), desc: trad('Chegue à onda 5.', 'Reach wave 5.'), libera: { tipo: 'classe', id: 'corredor' } },
+  { id: 'engenho8', nome: trad('Pólen', 'Pollen'), desc: trad('Chegue à onda 8 com o Inventor.', 'Reach wave 8 as the Inventor.'), libera: { tipo: 'classe', id: 'polinizador' } },
+  { id: 'ganhou-semeador', nome: trad('Safra única', 'Single Crop'), desc: trad('Vença com o Semeador.', 'Win as the Sower.'), libera: { tipo: 'classe', id: 'monocultor' } },
+  { id: 'ganhou-guardiao', nome: trad('Vigia', 'Lookout'), desc: trad('Vença com o Guardião.', 'Win as the Guardian.'), libera: { tipo: 'classe', id: 'espantalho' } },
+  { id: 'ganhou-inventor', nome: trad('Enxame', 'Swarm'), desc: trad('Vença com o Inventor.', 'Win as the Inventor.'), libera: { tipo: 'classe', id: 'apicultor' } },
+  { id: 'ganhou-feirante', nome: trad('Bons negócios', 'Good Deals'), desc: trad('Vença com o Feirante.', 'Win as the Vendor.'), libera: { tipo: 'classe', id: 'mascate' } },
+  { id: 'ganhou-geada', nome: trad('Frente fria', 'Cold Front'), desc: trad('Vença na Geada.', 'Win in Frost.'), libera: { tipo: 'classe', id: 'orvalhista' } },
+  { id: 'ganhou-clareira', nome: trad('Tempestade', 'Thunderstorm'), desc: trad('Vença na Clareira.', 'Win in the Clearing.'), libera: { tipo: 'classe', id: 'pararaios' } },
+  { id: 'ganhou-bosqueLunar', nome: trad('Lua cheia', 'Full Moon'), desc: trad('Vença no Bosque Lunar.', 'Win in the Moonlit Grove.'), libera: { tipo: 'classe', id: 'noturno' } },
 ];
+function requisito(tipo, id) {
+  return CONQUISTAS.find(c => (c.libera.tipo === tipo && c.libera.id === id) ||
+    (tipo === 'classe' && c.classeExtra === id));
+}
+function premios(c) {
+  return nomeLiberado(c.libera) + (c.classeExtra ? ' · ' + nomeLiberado({ tipo: 'classe', id: c.classeExtra }) : '');
+}
 function liberado(tipo, id) {
-  const c = CONQUISTAS.find((c) => c.libera.tipo === tipo && c.libera.id === id);
+  if (tipo === 'classe' && save.veteranas.includes(id)) return true;
+  const c = requisito(tipo, id);
   return !c || !!save.conquistas[c.id];
 }
 function nomeLiberado({ tipo, id }) {
-  if (tipo === 'classe') return 'Classe ' + CLASSES[id].nome;
-  if (tipo === 'arma') return 'Arma ' + ARMAS[id].nome;
+  if (tipo === 'classe') return trad('Classe ', 'Class ') + CLASSES[id].nome;
+  if (tipo === 'arma') return trad('Arma ', 'Weapon ') + ARMAS[id].nome;
   return 'Item ' + ITENS.find((i) => i.id === id).nome;
 }
 function conquistar(id) {
@@ -180,7 +201,7 @@ function conquistar(id) {
   img.src = Arte.url('trofeu'); img.alt = '';
   const txt = document.createElement('div');
   const t = document.createElement('b'); t.textContent = c.nome;
-  const d = document.createElement('span'); d.textContent = 'Liberou: ' + nomeLiberado(c.libera);
+  const d = document.createElement('span'); d.textContent = trad('Liberou: ', 'Unlocked: ') + premios(c);
   txt.append(t, d);
   el.append(img, txt);
   $('avisos').appendChild(el);
@@ -189,9 +210,9 @@ function conquistar(id) {
 
 // ---------- atributos ----------
 const NOMES_ATRIB = {
-  vidaMax: 'Vida máx.', regen: 'Regeneração', dano: 'Dano %', velAtaque: 'Vel. ataque %',
-  velocidade: 'Velocidade %', alcance: 'Alcance', armadura: 'Armadura', critico: 'Crítico %',
-  coleta: 'Coleta', sorte: 'Sorte', rouboVida: 'Roubo de vida %', engenho: 'Engenho %', colheita: 'Colheita',
+  vidaMax: trad('Vida máx.', 'Max HP'), regen: trad('Regeneração', 'Regeneration'), dano: trad('Dano %', 'Damage %'), velAtaque: trad('Vel. ataque %', 'Attack speed %'),
+  velocidade: trad('Velocidade %', 'Speed %'), alcance: trad('Alcance', 'Range'), armadura: trad('Armadura', 'Armor'), critico: trad('Crítico %', 'Critical chance %'),
+  coleta: trad('Coleta', 'Pickup range'), sorte: trad('Sorte', 'Luck'), rouboVida: trad('Roubo de vida %', 'Life steal %'), engenho: trad('Engenho %', 'Engineering %'), colheita: trad('Colheita', 'Harvesting'),
 };
 
 function atributosIniciais() {
@@ -204,91 +225,91 @@ function atributosIniciais() {
 // 'golpe' (corpo a corpo: acerta todas as pragas dentro de um arco na frente; `arco` em radianos,
 // `empurrao` = força com que arremessa). O alcance do golpe cresce só com metade do atributo Alcance.
 const ARMAS = {
-  machado: { nome: 'Machado de Madeira', tipo: 'golpe', dano: 22, cd: 1.6, alcance: 115, arco: 2, preco: 16,
-    classes: ['lamina', 'raiz'], desc: 'Golpe pesado em arco.' },
-  garfo: { nome: 'Garfo de Jardim', tipo: 'golpe', dano: 5, cd: 1, alcance: 140, arco: 1, preco: 18,
-    classes: ['lamina', 'perfurante'], desc: 'Três estocadas por ataque.' },
-  cipo: { nome: 'Chicote de Cipó', tipo: 'golpe', dano: 7, cd: 1, alcance: 185, arco: 1.6, preco: 20,
-    classes: ['lamina'], desc: 'Puxa as pragas para perto.' },
-  tesoura: { nome: 'Tesoura de Poda', tipo: 'golpe', dano: 4, cd: 0.5, alcance: 88, arco: 1.4, preco: 22,
-    classes: ['lamina'], desc: 'Cortes rápidos causam sangramento.' },
-  coco: { nome: 'Martelo de Coco', tipo: 'golpe', dano: 11, cd: 1.7, alcance: 106, arco: 1.2, preco: 24,
-    classes: ['estouro', 'raiz'], desc: 'O impacto explode e atordoa.' },
-  luvas: { nome: 'Luvas de Espinho', tipo: 'golpe', dano: 3, cd: 0.23, alcance: 70, arco: 1, preco: 26,
-    classes: ['raiz'], desc: 'Série rápida de socos.' },
-  azeitona: { nome: 'Estilingue de Azeitona', tipo: 'tiro', dano: 6, cd: 0.95, alcance: 345, vel: 540, raio: 7, preco: 16,
-    classes: ['grao'], desc: 'Ricocheteia entre até três pragas.' },
-  banana: { nome: 'Bumerangue de Banana', tipo: 'tiro', dano: 6, cd: 1.1, alcance: 300, vel: 480, raio: 7, perfura: 999, preco: 18,
-    classes: ['perfurante'], desc: 'Atinge na ida e na volta.' },
-  lentilha: { nome: 'Metralhadora de Lentilha', tipo: 'tiro', dano: 2, cd: 0.2, alcance: 270, vel: 610, raio: 7, preco: 20,
-    classes: ['grao'], desc: 'Dispara uma sequência de lentilhas.' },
-  melancia: { nome: 'Canhão de Melancia', tipo: 'tiro', dano: 12, cd: 1.7, alcance: 380, vel: 390, raio: 7, preco: 22,
-    classes: ['grao', 'estouro'], desc: 'Espalha sementes ao atingir o alvo.' },
-  aspargo: { nome: 'Arco de Aspargo', tipo: 'tiro', dano: 25, cd: 1.6, alcance: 525, vel: 950, raio: 7, perfura: 4, preco: 24,
-    classes: ['perfurante'], desc: 'Carrega uma flecha perfurante.' },
-  tomate: { nome: 'Lançador de Tomate', tipo: 'tiro', dano: 6, cd: 1.4, alcance: 330, vel: 420, raio: 7, preco: 26,
-    classes: ['estouro'], desc: 'Deixa uma poça que fere por 3 s.' },
-  cogumelo: { nome: 'Cogumelo Venenoso', tipo: 'tiro', dano: 4, cd: 0.75, alcance: 310, vel: 510, raio: 7, preco: 16,
-    classes: ['tempero'], desc: 'Veneno acumulável por 3 s.' },
-  hortela: { nome: 'Hortelã Glacial', tipo: 'tiro', dano: 5, cd: 0.8, alcance: 320, vel: 550, raio: 7, preco: 18,
-    classes: ['tempero'], desc: 'Desacelera e congela no segundo acerto.' },
-  fantasma: { nome: 'Pimenta Fantasma', tipo: 'tiro', dano: 5, cd: 1.1, alcance: 330, vel: 500, raio: 7, preco: 20,
-    classes: ['tempero'], desc: 'Espalha fogo entre pragas próximas.' },
-  limao: { nome: 'Limão Elétrico', tipo: 'tiro', dano: 6, cd: 1.1, alcance: 300, vel: 640, raio: 7, preco: 22,
-    classes: ['tempero'], desc: 'Raios saltam entre pragas.' },
-  cebola: { nome: 'Cebola Tóxica', tipo: 'aura', dano: 3, cd: 0.8, alcance: 110, preco: 24,
-    classes: ['raiz', 'tempero'], desc: 'Libera gás venenoso ao redor.' },
-  solar: { nome: 'Girassol Solar', tipo: 'feixe', dano: 2, cd: 0.16, alcance: 370, preco: 26,
-    classes: ['grao'], desc: 'Feixe contínuo no alvo mais próximo.' },
-  colmeia: { nome: 'Colmeia', tipo: 'tiro', dano: 9, cd: 1, alcance: 450, vel: 300, raio: 7, preco: 16,
-    classes: ['engenharia'], desc: 'Lança abelhas perseguidoras.' },
-  bobina: { nome: 'Bobina de Cobre', tipo: 'feixe', dano: 9, cd: 1.25, alcance: 280, preco: 18,
-    classes: ['engenharia'], desc: 'Descarga elétrica em cadeia.' },
-  minhoca: { nome: 'Minhoca Mecânica', tipo: 'tiro', dano: 8, cd: 1.4, alcance: 450, vel: 230, raio: 7, perfura: 2, preco: 20,
-    classes: ['engenharia', 'perfurante'], desc: 'Persegue e atravessa três pragas.' },
-  carnivora: { nome: 'Planta Carnívora', tipo: 'golpe', dano: 13, cd: 0.95, alcance: 130, arco: 1.25, preco: 22,
-    classes: ['engenharia', 'lamina'], desc: 'Morde alvos próximos.' },
-  batata: { nome: 'Batata Explosiva', tipo: 'mina', dano: 25, cd: 2, alcance: 105, preco: 24,
-    classes: ['engenharia', 'estouro'], desc: 'Planta até quatro minas por vez.' },
-  vampiro: { nome: 'Alho Vampiro', tipo: 'aura', dano: 3, cd: 0.7, alcance: 88, preco: 26,
-    classes: ['tempero'], desc: 'Cada acerto tem 8% de chance de curar.' },
-  trevo: { nome: 'Trevo Dourado', tipo: 'tiro', dano: 5, cd: 0.9, alcance: 310, vel: 540, raio: 7, preco: 16,
-    classes: ['grao'], desc: '15% de chance de soltar uma semente extra.' },
-  espinhos: { nome: 'Espinhos de Cacto', tipo: 'aura', dano: 3, cd: 0.65, alcance: 96, preco: 18,
-    classes: ['raiz'], desc: 'Soma metade da armadura ao dano base.' },
-  orbital: { nome: 'Flor Orbital', tipo: 'orbita', dano: 7, cd: 0.35, alcance: 100, preco: 20,
-    classes: ['grao', 'lamina'], desc: 'Três pétalas ferem ao girar ao seu redor.' },
-  enxada:   { nome: 'Enxada',              tipo: 'golpe', dano: 9,  cd: 0.85, alcance: 115, arco: 1.5, preco: 16,
-    classes: ['lamina', 'raiz'], desc: 'Corpo a corpo: golpe em arco que acerta tudo na frente.' },
-  foice:    { nome: 'Foice de Colheita',   tipo: 'golpe', dano: 6,  cd: 1.0,  alcance: 120, arco: 2.8, preco: 22,
-    classes: ['lamina', 'grao'], desc: 'Corpo a corpo: varre quase meia-volta em torno de você.' },
-  nabo:     { nome: 'Porrete de Nabo',     tipo: 'golpe', dano: 17, cd: 1.5,  alcance: 95,  arco: 1.1, empurrao: 420, preco: 24,
-    classes: ['lamina', 'estouro'], desc: 'Corpo a corpo: pancada forte que arremessa as pragas.' },
-  ervilha:  { nome: 'Atirador de Ervilha', tipo: 'tiro',  dano: 5,  cd: 0.75, alcance: 330, vel: 620, cor: '#8fd14f', raio: 5, preco: 15,
-    classes: ['grao'], desc: 'Dispara ervilhas no inimigo mais próximo.' },
-  cenoura:  { nome: 'Lança de Cenoura',    tipo: 'tiro',  dano: 9,  cd: 0.95, alcance: 160, vel: 900, cor: '#ff8c2a', raio: 6, preco: 18, perfura: 1,
-    classes: ['raiz', 'perfurante'], desc: 'Estocada curta e forte. Perfura 1 inimigo.' },
-  pimenta:  { nome: 'Pimenta Ardida',      tipo: 'tiro',  dano: 6,  cd: 1.15, alcance: 300, vel: 520, cor: '#e8322a', raio: 7, preco: 22, perfura: 3,
-    classes: ['tempero', 'perfurante'], desc: 'Atravessa até 3 inimigos.' },
-  milho:    { nome: 'Pipoqueira',          tipo: 'leque', dano: 3,  cd: 1.2,  alcance: 260, vel: 560, cor: '#ffe066', raio: 4, preco: 20, qtd: 4, abertura: 0.6,
-    classes: ['grao', 'estouro'], desc: 'Leque de 4 pipocas. Ótima de perto.' },
-  alho:     { nome: 'Bafo de Alho',        tipo: 'aura',  dano: 3,  cd: 0.5,  alcance: 85,  cor: 'rgba(240,240,210,.18)', preco: 20,
-    classes: ['raiz', 'tempero'], desc: 'Fere tudo que chegar perto.' },
-  abobora:  { nome: 'Abóbora Explosiva',   tipo: 'bomba', dano: 12, cd: 1.9,  alcance: 340, vel: 380, cor: '#ff9d1c', raio: 9, preco: 28, explosao: 70,
-    classes: ['estouro'], desc: 'Explode e fere em área.' },
+  machado: { nome: trad('Machado de Madeira', 'Wooden Axe'), tipo: 'golpe', dano: 22, cd: 1.6, alcance: 115, arco: 2, preco: 16,
+    classes: ['lamina', 'raiz'], desc: trad('Golpe pesado em arco.', 'Heavy sweeping strike.') },
+  garfo: { nome: trad('Garfo de Jardim', 'Garden Fork'), tipo: 'golpe', dano: 5, cd: 1, alcance: 140, arco: 1, preco: 18,
+    classes: ['lamina', 'perfurante'], desc: trad('Três estocadas por ataque.', 'Three thrusts per attack.') },
+  cipo: { nome: trad('Chicote de Cipó', 'Vine Whip'), tipo: 'golpe', dano: 7, cd: 1, alcance: 185, arco: 1.6, preco: 20,
+    classes: ['lamina'], desc: trad('Puxa as pragas para perto.', 'Pulls pests closer.') },
+  tesoura: { nome: trad('Tesoura de Poda', 'Pruning Shears'), tipo: 'golpe', dano: 4, cd: 0.5, alcance: 88, arco: 1.4, preco: 22,
+    classes: ['lamina'], desc: trad('Cortes rápidos causam sangramento.', 'Quick cuts cause bleeding.') },
+  coco: { nome: trad('Martelo de Coco', 'Coconut Hammer'), tipo: 'golpe', dano: 11, cd: 1.7, alcance: 106, arco: 1.2, preco: 24,
+    classes: ['estouro', 'raiz'], desc: trad('O impacto explode e atordoa.', 'Explodes on impact and stuns pests.') },
+  luvas: { nome: trad('Luvas de Espinho', 'Thorn Gloves'), tipo: 'golpe', dano: 3, cd: 0.23, alcance: 70, arco: 1, preco: 26,
+    classes: ['raiz'], desc: trad('Série rápida de socos.', 'A quick flurry of punches.') },
+  azeitona: { nome: trad('Estilingue de Azeitona', 'Olive Slingshot'), tipo: 'tiro', dano: 6, cd: 0.95, alcance: 345, vel: 540, raio: 7, preco: 16,
+    classes: ['grao'], desc: trad('Ricocheteia entre até três pragas.', 'Bounces between up to three pests.') },
+  banana: { nome: trad('Bumerangue de Banana', 'Banana Boomerang'), tipo: 'tiro', dano: 6, cd: 1.1, alcance: 300, vel: 480, raio: 7, perfura: 999, preco: 18,
+    classes: ['perfurante'], desc: trad('Atinge na ida e na volta.', 'Hits on the way out and back.') },
+  lentilha: { nome: trad('Metralhadora de Lentilha', 'Lentil Machine Gun'), tipo: 'tiro', dano: 2, cd: 0.2, alcance: 270, vel: 610, raio: 7, preco: 20,
+    classes: ['grao'], desc: trad('Dispara uma sequência de lentilhas.', 'Fires a burst of lentils.') },
+  melancia: { nome: trad('Canhão de Melancia', 'Watermelon Cannon'), tipo: 'tiro', dano: 12, cd: 1.7, alcance: 380, vel: 390, raio: 7, preco: 22,
+    classes: ['grao', 'estouro'], desc: trad('Espalha sementes ao atingir o alvo.', 'Scatters seeds on impact.') },
+  aspargo: { nome: trad('Arco de Aspargo', 'Asparagus Bow'), tipo: 'tiro', dano: 25, cd: 1.6, alcance: 525, vel: 950, raio: 7, perfura: 4, preco: 24,
+    classes: ['perfurante'], desc: trad('Carrega uma flecha perfurante.', 'Charges a piercing arrow.') },
+  tomate: { nome: trad('Lançador de Tomate', 'Tomato Launcher'), tipo: 'tiro', dano: 6, cd: 1.4, alcance: 330, vel: 420, raio: 7, preco: 26,
+    classes: ['estouro'], desc: trad('Deixa uma poça que fere por 3 s.', 'Leaves a damaging puddle for 3s.') },
+  cogumelo: { nome: trad('Cogumelo Venenoso', 'Poison Mushroom'), tipo: 'tiro', dano: 4, cd: 0.75, alcance: 310, vel: 510, raio: 7, preco: 16,
+    classes: ['tempero'], desc: trad('Veneno acumulável por 3 s.', 'Stacking poison for 3s.') },
+  hortela: { nome: trad('Hortelã Glacial', 'Frost Mint'), tipo: 'tiro', dano: 5, cd: 0.8, alcance: 320, vel: 550, raio: 7, preco: 18,
+    classes: ['tempero'], desc: trad('Desacelera e congela no segundo acerto.', 'Slows and freezes on the second hit.') },
+  fantasma: { nome: trad('Pimenta Fantasma', 'Ghost Pepper'), tipo: 'tiro', dano: 5, cd: 1.1, alcance: 330, vel: 500, raio: 7, preco: 20,
+    classes: ['tempero'], desc: trad('Espalha fogo entre pragas próximas.', 'Spreads fire between nearby pests.') },
+  limao: { nome: trad('Limão Elétrico', 'Electric Lemon'), tipo: 'tiro', dano: 6, cd: 1.1, alcance: 300, vel: 640, raio: 7, preco: 22,
+    classes: ['tempero'], desc: trad('Raios saltam entre pragas.', 'Lightning jumps between pests.') },
+  cebola: { nome: trad('Cebola Tóxica', 'Toxic Onion'), tipo: 'aura', dano: 3, cd: 0.8, alcance: 110, preco: 24,
+    classes: ['raiz', 'tempero'], desc: trad('Libera gás venenoso ao redor.', 'Releases poison gas around you.') },
+  solar: { nome: trad('Girassol Solar', 'Solar Sunflower'), tipo: 'feixe', dano: 2, cd: 0.16, alcance: 370, preco: 26,
+    classes: ['grao'], desc: trad('Feixe contínuo no alvo mais próximo.', 'Continuous beam aimed at the nearest target.') },
+  colmeia: { nome: trad('Colmeia', 'Beehive'), tipo: 'tiro', dano: 9, cd: 1, alcance: 450, vel: 300, raio: 7, preco: 16,
+    classes: ['engenharia'], desc: trad('Lança abelhas perseguidoras.', 'Launches homing bees.') },
+  bobina: { nome: trad('Bobina de Cobre', 'Copper Coil'), tipo: 'feixe', dano: 9, cd: 1.25, alcance: 280, preco: 18,
+    classes: ['engenharia'], desc: trad('Descarga elétrica em cadeia.', 'Chain lightning.') },
+  minhoca: { nome: trad('Minhoca Mecânica', 'Mechanical Worm'), tipo: 'tiro', dano: 8, cd: 1.4, alcance: 450, vel: 230, raio: 7, perfura: 2, preco: 20,
+    classes: ['engenharia', 'perfurante'], desc: trad('Persegue e atravessa três pragas.', 'Chases and pierces three pests.') },
+  carnivora: { nome: trad('Planta Carnívora', 'Carnivorous Plant'), tipo: 'golpe', dano: 13, cd: 0.95, alcance: 130, arco: 1.25, preco: 22,
+    classes: ['engenharia', 'lamina'], desc: trad('Morde alvos próximos.', 'Bites nearby targets.') },
+  batata: { nome: trad('Batata Explosiva', 'Explosive Potato'), tipo: 'mina', dano: 25, cd: 2, alcance: 105, preco: 24,
+    classes: ['engenharia', 'estouro'], desc: trad('Planta até quatro minas por vez.', 'Plants up to four mines at once.') },
+  vampiro: { nome: trad('Alho Vampiro', 'Vampire Garlic'), tipo: 'aura', dano: 3, cd: 0.7, alcance: 88, preco: 26,
+    classes: ['tempero'], desc: trad('Cada acerto tem 8% de chance de curar.', 'Each hit has an 8% chance to heal.') },
+  trevo: { nome: trad('Trevo Dourado', 'Golden Clover'), tipo: 'tiro', dano: 5, cd: 0.9, alcance: 310, vel: 540, raio: 7, preco: 16,
+    classes: ['grao'], desc: trad('15% de chance de soltar uma semente extra.', '15% chance to drop an extra seed.') },
+  espinhos: { nome: trad('Espinhos de Cacto', 'Cactus Spines'), tipo: 'aura', dano: 3, cd: 0.65, alcance: 96, preco: 18,
+    classes: ['raiz'], desc: trad('Soma metade da armadura ao dano base.', 'Adds half your armor to base damage.') },
+  orbital: { nome: trad('Flor Orbital', 'Orbital Flower'), tipo: 'orbita', dano: 7, cd: 0.35, alcance: 100, preco: 20,
+    classes: ['grao', 'lamina'], desc: trad('Três pétalas ferem ao girar ao seu redor.', 'Three petals deal damage as they orbit you.') },
+  enxada:   { nome: trad('Enxada', 'Hoe'),              tipo: 'golpe', dano: 9,  cd: 0.85, alcance: 115, arco: 1.5, preco: 16,
+    classes: ['lamina', 'raiz'], desc: trad('Corpo a corpo: golpe em arco que acerta tudo na frente.', 'Melee sweep that hits everything in front of you.') },
+  foice:    { nome: trad('Foice de Colheita', 'Harvest Scythe'),   tipo: 'golpe', dano: 6,  cd: 1.0,  alcance: 120, arco: 2.8, preco: 22,
+    classes: ['lamina', 'grao'], desc: trad('Corpo a corpo: varre quase meia-volta em torno de você.', 'Melee sweep covering almost half a circle.') },
+  nabo:     { nome: trad('Porrete de Nabo', 'Turnip Club'),     tipo: 'golpe', dano: 17, cd: 1.5,  alcance: 95,  arco: 1.1, empurrao: 420, preco: 24,
+    classes: ['lamina', 'estouro'], desc: trad('Corpo a corpo: pancada forte que arremessa as pragas.', 'Heavy melee strike that knocks pests back.') },
+  ervilha:  { nome: trad('Atirador de Ervilha', 'Pea Shooter'), tipo: 'tiro',  dano: 5,  cd: 0.75, alcance: 330, vel: 620, cor: '#8fd14f', raio: 5, preco: 15,
+    classes: ['grao'], desc: trad('Dispara ervilhas no inimigo mais próximo.', 'Fires peas at the nearest enemy.') },
+  cenoura:  { nome: trad('Lança de Cenoura', 'Carrot Spear'),    tipo: 'tiro',  dano: 9,  cd: 0.95, alcance: 160, vel: 900, cor: '#ff8c2a', raio: 6, preco: 18, perfura: 1,
+    classes: ['raiz', 'perfurante'], desc: trad('Estocada curta e forte. Perfura 1 inimigo.', 'Short, powerful thrust. Pierces 1 enemy.') },
+  pimenta:  { nome: trad('Pimenta Ardida', 'Hot Pepper'),      tipo: 'tiro',  dano: 6,  cd: 1.15, alcance: 300, vel: 520, cor: '#e8322a', raio: 7, preco: 22, perfura: 3,
+    classes: ['tempero', 'perfurante'], desc: trad('Atravessa até 3 inimigos.', 'Pierces up to 3 enemies.') },
+  milho:    { nome: trad('Pipoqueira', 'Popcorn Maker'),          tipo: 'leque', dano: 3,  cd: 1.2,  alcance: 260, vel: 560, cor: '#ffe066', raio: 4, preco: 20, qtd: 4, abertura: 0.6,
+    classes: ['grao', 'estouro'], desc: trad('Leque de 4 pipocas. Ótima de perto.', 'Fires 4 kernels in a fan. Great at close range.') },
+  alho:     { nome: trad('Bafo de Alho', 'Garlic Breath'),        tipo: 'aura',  dano: 3,  cd: 0.5,  alcance: 85,  cor: 'rgba(240,240,210,.18)', preco: 20,
+    classes: ['raiz', 'tempero'], desc: trad('Fere tudo que chegar perto.', 'Hurts everything that gets close.') },
+  abobora:  { nome: trad('Abóbora Explosiva', 'Explosive Pumpkin'),   tipo: 'bomba', dano: 12, cd: 1.9,  alcance: 340, vel: 380, cor: '#ff9d1c', raio: 9, preco: 28, explosao: 70,
+    classes: ['estouro'], desc: trad('Explode e fere em área.', 'Explodes and deals area damage.') },
 };
 
 // ---------- classes das armas (conjuntos) ----------
 // Uma arma pode ter mais de uma classe e conta para todas. Com 2 ou mais armas da mesma classe
 // o conjunto dá um bônus; `bonus` tem o valor para 2, 3, 4, 5 e 6 armas.
 const CLASSES_ARMA = {
-  engenharia: { nome: 'Engenharia', cor: '#c9b0ff', atrib: 'engenho', bonus: [10, 20, 30, 40, 50] },
-  grao:       { nome: 'Grão',       cor: '#a7f070', atrib: 'velAtaque', bonus: [6, 12, 18, 24, 30] },
-  raiz:       { nome: 'Raiz',       cor: '#ef7d57', atrib: 'armadura',  bonus: [1, 2, 3, 4, 5] },
-  tempero:    { nome: 'Tempero',    cor: '#e43b44', atrib: 'dano',      bonus: [5, 10, 15, 20, 25] },
-  perfurante: { nome: 'Perfurante', cor: '#73eff7', atrib: 'alcance',   bonus: [20, 40, 60, 80, 100] },
-  estouro:    { nome: 'Estouro',    cor: '#ffcd75', atrib: 'critico',   bonus: [4, 8, 12, 16, 20] },
-  lamina:     { nome: 'Lâmina',     cor: '#f4f4f4', atrib: 'rouboVida', bonus: [1, 2, 3, 4, 5] },
+  engenharia: { nome: trad('Engenharia', 'Engineering'), cor: '#c9b0ff', atrib: 'engenho', bonus: [10, 20, 30, 40, 50] },
+  grao:       { nome: trad('Grão', 'Grain'),       cor: '#a7f070', atrib: 'velAtaque', bonus: [6, 12, 18, 24, 30] },
+  raiz:       { nome: trad('Raiz', 'Root'),       cor: '#ef7d57', atrib: 'armadura',  bonus: [1, 2, 3, 4, 5] },
+  tempero:    { nome: trad('Tempero', 'Spice'),    cor: '#e43b44', atrib: 'dano',      bonus: [5, 10, 15, 20, 25] },
+  perfurante: { nome: trad('Perfurante', 'Piercing'), cor: '#73eff7', atrib: 'alcance',   bonus: [20, 40, 60, 80, 100] },
+  estouro:    { nome: trad('Estouro', 'Blast'),    cor: '#ffcd75', atrib: 'critico',   bonus: [4, 8, 12, 16, 20] },
+  lamina:     { nome: trad('Lâmina', 'Blade'),     cor: '#f4f4f4', atrib: 'rouboVida', bonus: [1, 2, 3, 4, 5] },
 };
 const MIN_CONJUNTO = 2;
 
@@ -317,54 +338,54 @@ function recalcularConjuntos() {
 
 // ---------- classes do Brocolator ----------
 const CLASSES = {
-  jardineiro: { nome: 'Jardineiro', grupo: 'Sobrevivência', arma: 'ervilha', efeito: { dano: -10 },
-    desc: 'Cura 2 de vida a cada 20 sementes coletadas', limite: '−10% de dano' },
-  ceifador: { nome: 'Ceifador', grupo: 'Ataque', arma: 'foice', efeito: { vidaMax: -4 },
-    desc: 'Cada 5º golpe é crítico', limite: '−4 de vida máxima' },
-  semeador: { nome: 'Semeador', grupo: 'Ataque', arma: 'milho', efeito: { alcance: -40 },
-    desc: 'Cada 4º disparo sai em dobro', limite: '−40 de alcance' },
-  guardiao: { nome: 'Guardião', grupo: 'Sobrevivência', arma: 'alho', efeito: { velocidade: -15 },
-    desc: 'Bloqueia um golpe a cada 12 s', limite: '−15% de velocidade' },
-  catador: { nome: 'Catador', grupo: 'Economia', arma: 'ervilha', efeito: { coleta: 60, velAtaque: -15 },
-    desc: 'Coleta de longe e ganha 1 de vida máxima a cada 40 sementes coletadas', limite: '−15% de velocidade de ataque' },
-  pimenteiro: { nome: 'Pimenteiro', grupo: 'Ataque', arma: 'pimenta', efeito: { vidaMax: -3 },
-    desc: 'Críticos incendeiam pragas próximas', limite: '−3 de vida máxima' },
-  artilheiro: { nome: 'Artilheiro', grupo: 'Ataque', arma: 'abobora', efeito: { velAtaque: -20 },
-    desc: 'Explosões têm raio 35% maior', limite: '−20% de velocidade de ataque' },
-  inventor: { nome: 'Inventor', grupo: 'Engenho', arma: 'bobina', efeito: { dano: -25 }, item: 'girassol',
-    desc: 'Começa com um Girassol e ganha 5 de engenho por estrutura', limite: '−25% de dano das armas' },
-  capinador: { nome: 'Capinador', grupo: 'Sobrevivência', arma: 'enxada', efeito: {},
-    desc: 'Cura 1 ao atingir 3 pragas no mesmo golpe', limite: 'Só usa armas corpo a corpo' },
-  feirante: { nome: 'Feirante', grupo: 'Economia', arma: 'ervilha', efeito: { dano: -15 },
-    desc: 'Primeira compra de cada feira pela metade do preço', limite: '−15% de dano' },
-  enxertador: { nome: 'Enxertador', grupo: 'Engenho', arma: 'cenoura', efeito: {}, max: 4,
-    desc: 'Combinar armas dá +3% de dano permanente', limite: 'Só 4 espaços de arma' },
-  monocultor: { nome: 'Monocultor', grupo: 'Ataque', arma: 'nabo', efeito: { velAtaque: 120 }, max: 1,
-    desc: 'A arma inicial sobe de nível nas ondas 4, 8 e 12. +120% de velocidade de ataque', limite: 'Só pode usar essa arma' },
-  ramalhudo: { nome: 'Ramalhudo', grupo: 'Ataque', arma: 'ervilha', efeito: {}, max: 9,
-    desc: 'Até 9 armas. Começa com duas', limite: '−4% de dano por arma equipada' },
-  polinizador: { nome: 'Polinizador', grupo: 'Engenho', arma: 'banana', efeito: { dano: -20 },
-    desc: 'Acertar uma praga marca outra próxima para receber metade do dano', limite: '−20% de dano direto' },
-  espantalho: { nome: 'Espantalho', grupo: 'Sobrevivência', arma: 'alho', efeito: {},
-    desc: 'Parado por 1 s, ganha 6 de armadura e dobra o raio das auras', limite: '−25% de dano em movimento' },
-  corredor: { nome: 'Corredor', grupo: 'Ataque', arma: 'cenoura', efeito: {},
-    desc: 'A cada 5 s correndo, solta uma rajada circular', limite: 'Perde a carga ao parar' },
-  apicultor: { nome: 'Apicultor', grupo: 'Engenho', arma: 'colmeia', efeito: {}, max: 3,
-    desc: 'Cada estrutura gera uma abelha que persegue pragas', limite: 'Só 3 espaços de arma' },
-  composteiro: { nome: 'Composteiro', grupo: 'Economia', arma: 'cogumelo', efeito: {},
-    desc: 'Cada 10 pragas envenenadas rendem 3 sementes extras', limite: 'Itens custam 15% a mais' },
-  estoqueiro: { nome: 'Estoqueiro', grupo: 'Economia', arma: 'milho', efeito: { dano: -20 },
-    desc: 'Cada 20 sementes guardadas dão +5% de dano, até +50%', limite: '−20% de dano base' },
-  orvalhista: { nome: 'Orvalhista', grupo: 'Sobrevivência', arma: 'hortela', efeito: { velAtaque: -20 },
-    desc: 'Congela as pragas ao redor ao perder vida, a cada 5 s', limite: '−20% de velocidade de ataque' },
-  cacto: { nome: 'Cacto', grupo: 'Sobrevivência', arma: 'espinhos', efeito: { armadura: 4 },
-    desc: 'Devolve 3 vezes a armadura em dano de área ao ser atingido. Começa com 4 de armadura', limite: 'Sem regeneração passiva' },
-  mascate: { nome: 'Mascate', grupo: 'Economia', arma: 'banana', efeito: {},
-    desc: 'Primeira troca de ofertas grátis. Revenda pelo preço cheio da compra', limite: 'Só 3 ofertas por vez' },
-  pararaios: { nome: 'Para-raios', grupo: 'Engenho', arma: 'bobina', efeito: {},
-    desc: 'Raios saltam para mais uma praga por estrutura, até 4 extras', limite: '−35% de dano não elétrico' },
-  noturno: { nome: 'Noturno', grupo: 'Ataque', arma: 'foice', efeito: {},
-    desc: 'Abaixo de meia vida, dobra a velocidade de ataque e ganha 8% de roubo de vida', limite: 'Curas só alcançam 60% da vida máxima' },
+  jardineiro: { nome: trad('Jardineiro', 'Gardener'), grupo: trad('Sobrevivência', 'Survival'), arma: 'ervilha', efeito: { dano: -10 },
+    desc: trad('Cura 2 de vida a cada 20 sementes coletadas', 'Heal 2 HP per 20 seeds collected'), limite: trad('−10% de dano', '−10% damage') },
+  ceifador: { nome: trad('Ceifador', 'Reaper'), grupo: trad('Ataque', 'Attack'), arma: 'foice', efeito: { vidaMax: -4 },
+    desc: trad('Cada 5º golpe é crítico', 'Every fifth hit is critical'), limite: trad('−4 de vida máxima', '−4 max HP') },
+  semeador: { nome: trad('Semeador', 'Sower'), grupo: trad('Ataque', 'Attack'), arma: 'milho', efeito: { alcance: -40 },
+    desc: trad('Cada 4º disparo sai em dobro', 'Every fourth shot fires twice'), limite: trad('−40 de alcance', '−40 range') },
+  guardiao: { nome: trad('Guardião', 'Guardian'), grupo: trad('Sobrevivência', 'Survival'), arma: 'alho', efeito: { velocidade: -15 },
+    desc: trad('Bloqueia um golpe a cada 12 s', 'Block one hit every 12s'), limite: trad('−15% de velocidade', '−15% speed') },
+  catador: { nome: trad('Catador', 'Gatherer'), grupo: trad('Economia', 'Economy'), arma: 'ervilha', efeito: { coleta: 60, velAtaque: -15 },
+    desc: trad('Coleta de longe e ganha 1 de vida máxima a cada 40 sementes coletadas', 'Collect from afar and gain 1 max HP per 40 seeds collected'), limite: trad('−15% de velocidade de ataque', '−15% attack speed') },
+  pimenteiro: { nome: trad('Pimenteiro', 'Chili Farmer'), grupo: trad('Ataque', 'Attack'), arma: 'pimenta', efeito: { vidaMax: -3 },
+    desc: trad('Críticos incendeiam pragas próximas', 'Critical hits ignite nearby pests'), limite: trad('−3 de vida máxima', '−3 max HP') },
+  artilheiro: { nome: trad('Artilheiro', 'Gunner'), grupo: trad('Ataque', 'Attack'), arma: 'abobora', efeito: { velAtaque: -20 },
+    desc: trad('Explosões têm raio 35% maior', '35% larger explosion radius'), limite: trad('−20% de velocidade de ataque', '−20% attack speed') },
+  inventor: { nome: 'Inventor', grupo: trad('Engenho', 'Engineering'), arma: 'bobina', efeito: { dano: -25 }, item: 'girassol',
+    desc: trad('Começa com um Girassol e ganha 5 de engenho por estrutura', 'Start with a Sunflower and gain 5 engineering per structure'), limite: trad('−25% de dano das armas', '−25% weapon damage') },
+  capinador: { nome: trad('Capinador', 'Weeder'), grupo: trad('Sobrevivência', 'Survival'), arma: 'enxada', efeito: {},
+    desc: trad('Cura 1 ao atingir 3 pragas no mesmo golpe', 'Heal 1 HP when hitting 3 pests in one strike'), limite: trad('Só usa armas corpo a corpo', 'Melee weapons only') },
+  feirante: { nome: trad('Feirante', 'Vendor'), grupo: trad('Economia', 'Economy'), arma: 'ervilha', efeito: { dano: -15 },
+    desc: trad('Primeira compra de cada feira pela metade do preço', 'First purchase at each shop is half price'), limite: trad('−15% de dano', '−15% damage') },
+  enxertador: { nome: trad('Enxertador', 'Grafter'), grupo: trad('Engenho', 'Engineering'), arma: 'cenoura', efeito: {}, max: 4,
+    desc: trad('Combinar armas dá +3% de dano permanente', 'Merging weapons grants +3% permanent damage'), limite: trad('Só 4 espaços de arma', 'Only 4 weapon slots') },
+  monocultor: { nome: trad('Monocultor', 'Monoculturist'), grupo: trad('Ataque', 'Attack'), arma: 'nabo', efeito: { velAtaque: 120 }, max: 1,
+    desc: trad('A arma inicial sobe de nível nas ondas 4, 8 e 12. +120% de velocidade de ataque', 'Starting weapon upgrades on waves 4, 8 and 12. +120% attack speed'), limite: trad('Só pode usar essa arma', 'Starting weapon only') },
+  ramalhudo: { nome: trad('Ramalhudo', 'Brancher'), grupo: trad('Ataque', 'Attack'), arma: 'ervilha', efeito: {}, max: 9,
+    desc: trad('Até 9 armas. Começa com duas', 'Hold up to 9 weapons. Start with two'), limite: trad('−4% de dano por arma equipada', '−4% damage per equipped weapon') },
+  polinizador: { nome: trad('Polinizador', 'Pollinator'), grupo: trad('Engenho', 'Engineering'), arma: 'banana', efeito: { dano: -20 },
+    desc: trad('Acertar uma praga marca outra próxima para receber metade do dano', 'Hits mark a nearby pest to take half damage'), limite: trad('−20% de dano direto', '−20% direct damage') },
+  espantalho: { nome: trad('Espantalho', 'Scarecrow'), grupo: trad('Sobrevivência', 'Survival'), arma: 'alho', efeito: {},
+    desc: trad('Parado por 1 s, ganha 6 de armadura e dobra o raio das auras', 'Stand still for 1s to gain 6 armor and double aura radius'), limite: trad('−25% de dano em movimento', '−25% damage while moving') },
+  corredor: { nome: trad('Corredor', 'Runner'), grupo: trad('Ataque', 'Attack'), arma: 'cenoura', efeito: {},
+    desc: trad('A cada 5 s correndo, solta uma rajada circular', 'Fire a circular burst every 5s of running'), limite: trad('Perde a carga ao parar', 'Stopping resets charge') },
+  apicultor: { nome: trad('Apicultor', 'Beekeeper'), grupo: trad('Engenho', 'Engineering'), arma: 'colmeia', efeito: {}, max: 3,
+    desc: trad('Cada estrutura gera uma abelha que persegue pragas', 'Each structure spawns a bee that chases pests'), limite: trad('Só 3 espaços de arma', 'Only 3 weapon slots') },
+  composteiro: { nome: trad('Composteiro', 'Composter'), grupo: trad('Economia', 'Economy'), arma: 'cogumelo', efeito: {},
+    desc: trad('Cada 10 pragas envenenadas rendem 3 sementes extras', 'Gain 3 extra seeds per 10 poisoned pests'), limite: trad('Itens custam 15% a mais', 'Items cost 15% more') },
+  estoqueiro: { nome: trad('Estoqueiro', 'Stockpiler'), grupo: trad('Economia', 'Economy'), arma: 'milho', efeito: { dano: -20 },
+    desc: trad('Cada 20 sementes guardadas dão +5% de dano, até +50%', '+5% damage per 20 saved seeds, up to +50%'), limite: trad('−20% de dano base', '−20% base damage') },
+  orvalhista: { nome: trad('Orvalhista', 'Dewkeeper'), grupo: trad('Sobrevivência', 'Survival'), arma: 'hortela', efeito: { velAtaque: -20 },
+    desc: trad('Congela as pragas ao redor ao perder vida, a cada 5 s', 'Freeze nearby pests when hurt, once every 5s'), limite: trad('−20% de velocidade de ataque', '−20% attack speed') },
+  cacto: { nome: trad('Cacto', 'Cactus'), grupo: trad('Sobrevivência', 'Survival'), arma: 'espinhos', efeito: { armadura: 4 },
+    desc: trad('Devolve 3 vezes a armadura em dano de área ao ser atingido. Começa com 4 de armadura', 'Start with 4 armor. When hit, deal triple your armor as area damage'), limite: trad('Sem regeneração passiva', 'No passive regeneration') },
+  mascate: { nome: trad('Mascate', 'Peddler'), grupo: trad('Economia', 'Economy'), arma: 'banana', efeito: {},
+    desc: trad('Primeira troca de ofertas grátis. Revenda pelo preço cheio da compra', 'First reroll free. Resell at full purchase price'), limite: trad('Só 3 ofertas por vez', 'Only 3 offers at a time') },
+  pararaios: { nome: trad('Para-raios', 'Lightning Rod'), grupo: trad('Engenho', 'Engineering'), arma: 'bobina', efeito: {},
+    desc: trad('Raios saltam para mais uma praga por estrutura, até 4 extras', 'Lightning jumps to one extra pest per structure, up to 4 extra'), limite: trad('−35% de dano não elétrico', '−35% non-electric damage') },
+  noturno: { nome: trad('Noturno', 'Night Owl'), grupo: trad('Ataque', 'Attack'), arma: 'foice', efeito: {},
+    desc: trad('Abaixo de meia vida, dobra a velocidade de ataque e ganha 8% de roubo de vida', 'Below half HP, double attack speed and gain 8% life steal'), limite: trad('Curas só alcançam 60% da vida máxima', 'Healing capped at 60% of max HP') },
 };
 // Saves antigos podem ter várias classes. Preserva a primeira válida e os recordes.
 function selecionarClasse(ids) {
@@ -372,10 +393,11 @@ function selecionarClasse(ids) {
 }
 let classesEscolhidas = selecionarClasse(save.classes);
 let perigoEscolhido = clamp(save.perigo | 0, 0, Math.min(save.perigoMax, PERIGOS.length - 1));
-let filtroClasse = 'Todas';
+const todasClasses = trad('Todas', 'All');
+let filtroClasse = todasClasses;
 function classe(id) { return jogo.classes[0] === id; }
 function limiteArmas() { return CLASSES[jogo.classes[0]].max || MAX_ARMAS; }
-function nomeArma(a) { return a.ima ? 'Ímã de Sementes' : ARMAS[a.id].nome; }
+function nomeArma(a) { return a.ima ? trad('Ímã de Sementes', 'Seed Magnet') : ARMAS[a.id].nome; }
 function spriteArma(a) { return a.ima ? 'item_ima' : 'arma_' + a.id; }
 function armaInicial() { return CLASSES[classesEscolhidas[0]].arma; }
 
@@ -391,10 +413,10 @@ function novaArma(id, nivel = 1) {
 // Vale para os itens da feira, as melhorias de nível e o nível das armas oferecidas (I a IV).
 // A chance de sair coisa melhor cresce com a onda e com a Sorte.
 const RARIDADES = [null,
-  { nome: 'Comum',    cor: '#94b0c2' },
-  { nome: 'Incomum',  cor: '#41a6f6' },
-  { nome: 'Raro',     cor: '#c9b0ff' },
-  { nome: 'Lendário', cor: '#ef7d57' },
+  { nome: trad('Comum', 'Common'),    cor: '#94b0c2' },
+  { nome: trad('Incomum', 'Uncommon'),  cor: '#41a6f6' },
+  { nome: trad('Raro', 'Rare'),     cor: '#c9b0ff' },
+  { nome: trad('Lendário', 'Legendary'), cor: '#ef7d57' },
 ];
 const MULT_EFEITO = [0, 1, 1.5, 2.25, 3.5];   // efeito de um item de atributo em cada raridade
 const MULT_PRECO = [0, 1, 1.8, 3, 5];         // preço desse item
@@ -529,7 +551,7 @@ function atualizarPoderes(dt, movendo) {
   if (movendo && classe('corredor') && jogo.corrida >= 5) {
     jogo.corrida = 0;
     rajada(jogo.jogador, 16, 8 + jogo.nivel);
-    Debug.evento('rajada do Corredor');
+    Debug.evento(trad('rajada do Corredor', 'Runner burst'));
   }
   jogo.raios = jogo.raios.filter(r => (r.vida -= dt) > 0);
   jogo.campos = jogo.campos.filter(c => (c.vida -= dt) > 0);
@@ -573,47 +595,47 @@ function guiarTiro(t) {
 // 'cura' (cura quem fica por perto) e 'horta' (brota tomatinhos). A raridade multiplica o dano (ou a cura, ou o ritmo)
 // e o atributo Engenho multiplica o dano. Estrutura não dá crítico nem rouba vida.
 const ITENS = [
-  { id: 'safra', nome: 'Saco de Adubo', preco: 14, efeito: { colheita: 6 } },
-  { id: 'adubo',     nome: 'Adubo Orgânico',   preco: 14, efeito: { vidaMax: 4 } },
-  { id: 'regador',   nome: 'Regador',          preco: 16, efeito: { regen: 2 } },
-  { id: 'sol',       nome: 'Raio de Sol',      preco: 18, efeito: { dano: 12 } },
-  { id: 'chuva',     nome: 'Chuva de Verão',   preco: 18, efeito: { velAtaque: 12 } },
-  { id: 'botas',     nome: 'Botas de Lama',    preco: 15, efeito: { velocidade: 8 } },
-  { id: 'luneta',    nome: 'Luneta do Caseiro',preco: 15, efeito: { alcance: 45 } },
-  { id: 'espantalho',nome: 'Espantalho',       preco: 17, efeito: { armadura: 2 } },
-  { id: 'joaninha',  nome: 'Joaninha da Sorte',preco: 14, efeito: { sorte: 10, critico: 3 } },
-  { id: 'ima',       nome: 'Ímã de Sementes',  preco: 12, efeito: { coleta: 50 } },
-  { id: 'faca',      nome: 'Faca de Poda',     preco: 20, efeito: { critico: 8, dano: 5 } },
-  { id: 'cogumelo',  nome: 'Cogumelo Suspeito',preco: 22, efeito: { dano: 25, vidaMax: -3 } },
-  { id: 'minhoca',   nome: 'Minhoca Vampira',  preco: 24, efeito: { rouboVida: 4 } },
-  { id: 'ferramentas', nome: 'Caixa de Ferramentas', preco: 16, efeito: { engenho: 15 } },
-  { id: 'almanaque', nome: 'Almanaque da Horta', preco: 20, efeito: { engenho: 25, dano: -8 } },
+  { id: 'safra', nome: trad('Saco de Adubo', 'Fertilizer Bag'), preco: 14, efeito: { colheita: 6 } },
+  { id: 'adubo',     nome: trad('Adubo Orgânico', 'Organic Fertilizer'),   preco: 14, efeito: { vidaMax: 4 } },
+  { id: 'regador',   nome: trad('Regador', 'Watering Can'),          preco: 16, efeito: { regen: 2 } },
+  { id: 'sol',       nome: trad('Raio de Sol', 'Sunbeam'),      preco: 18, efeito: { dano: 12 } },
+  { id: 'chuva',     nome: trad('Chuva de Verão', 'Summer Rain'),   preco: 18, efeito: { velAtaque: 12 } },
+  { id: 'botas',     nome: trad('Botas de Lama', 'Mud Boots'),    preco: 15, efeito: { velocidade: 8 } },
+  { id: 'luneta',    nome: trad('Luneta do Caseiro', 'Groundskeeper’s Scope'),preco: 15, efeito: { alcance: 45 } },
+  { id: 'espantalho',nome: trad('Espantalho', 'Scarecrow'),       preco: 17, efeito: { armadura: 2 } },
+  { id: 'joaninha',  nome: trad('Joaninha da Sorte', 'Lucky Ladybug'),preco: 14, efeito: { sorte: 10, critico: 3 } },
+  { id: 'ima',       nome: trad('Ímã de Sementes', 'Seed Magnet'),  preco: 12, efeito: { coleta: 50 } },
+  { id: 'faca',      nome: trad('Faca de Poda', 'Pruning Knife'),     preco: 20, efeito: { critico: 8, dano: 5 } },
+  { id: 'cogumelo',  nome: trad('Cogumelo Suspeito', 'Suspicious Mushroom'),preco: 22, efeito: { dano: 25, vidaMax: -3 } },
+  { id: 'minhoca',   nome: trad('Minhoca Vampira', 'Vampire Worm'),  preco: 24, efeito: { rouboVida: 4 } },
+  { id: 'ferramentas', nome: trad('Caixa de Ferramentas', 'Toolbox'), preco: 16, efeito: { engenho: 15 } },
+  { id: 'almanaque', nome: trad('Almanaque da Horta', 'Garden Almanac'), preco: 20, efeito: { engenho: 25, dano: -8 } },
   // estruturas: veja a seção "estruturas" logo abaixo
-  { id: 'girassol',  nome: 'Sentinela Girassol', preco: 20, desc: 'Sentinela que atira sementes na praga mais próxima: {v} de dano.',
+  { id: 'girassol',  nome: trad('Sentinela Girassol', 'Sunflower Turret'), preco: 20, desc: trad('Sentinela que atira sementes na praga mais próxima: {v} de dano.', 'Fires seeds at the nearest pest for {v} damage.'),
     estrutura: { tipo: 'torre', dano: 4, cd: 0.9, alcance: 320, vel: 560, raio: 4, tiro: 'girassol' } },
-  { id: 'ardida',    nome: 'Sentinela Ardida',   preco: 22, desc: 'Sentinela que cospe pimenta e atravessa 3 pragas: {v} de dano.',
+  { id: 'ardida',    nome: trad('Sentinela Ardida', 'Pepper Turret'),   preco: 22, desc: trad('Sentinela que cospe pimenta e atravessa 3 pragas: {v} de dano.', 'Fires peppers that pierce 3 pests for {v} damage.'),
     estrutura: { tipo: 'torre', dano: 5, cd: 1.5, alcance: 280, vel: 480, raio: 7, perfura: 3, tiro: 'pimenta' } },
-  { id: 'morteiro',  nome: 'Morteiro de Abóbora', preco: 26, desc: 'Sentinela que lança abóboras que explodem: {v} de dano em área.',
+  { id: 'morteiro',  nome: trad('Morteiro de Abóbora', 'Pumpkin Mortar'), preco: 26, desc: trad('Sentinela que lança abóboras que explodem: {v} de dano em área.', 'Fires exploding pumpkins for {v} area damage.'),
     estrutura: { tipo: 'torre', dano: 10, cd: 2.6, alcance: 380, vel: 360, raio: 9, explosao: 65, tiro: 'abobora' } },
-  { id: 'batata',    nome: 'Batata Enterrada',   preco: 18, desc: 'Enterra uma mina perto de você a cada 7 s (até 5): {v} de dano em área.',
+  { id: 'batata',    nome: trad('Batata Enterrada', 'Buried Potato'),   preco: 18, desc: trad('Enterra uma mina perto de você a cada 7 s (até 5): {v} de dano em área.', 'Plants a mine near you every 7s (up to 5) for {v} area damage.'),
     estrutura: { tipo: 'mina', dano: 14, cd: 7, explosao: 80, max: 5 } },
-  { id: 'abelha',    nome: 'Abelha de Guarda',   preco: 24, desc: 'Voa atrás das pragas e ferroa: {v} de dano.',
+  { id: 'abelha',    nome: trad('Abelha de Guarda', 'Guard Bee'),   preco: 24, desc: trad('Voa atrás das pragas e ferroa: {v} de dano.', 'Chases and stings pests for {v} damage.'),
     estrutura: { tipo: 'voador', dano: 4, cd: 0.5, vel: 300 } },
-  { id: 'hortela',   nome: 'Pé de Hortelã',      preco: 22, desc: 'Cura {v} de vida a cada 3 s enquanto você estiver por perto.',
+  { id: 'hortela',   nome: trad('Pé de Hortelã', 'Mint Plant'),      preco: 22, desc: trad('Cura {v} de vida a cada 3 s enquanto você estiver por perto.', 'Heals {v} HP every 3s while nearby.'),
     estrutura: { tipo: 'cura', cura: 1, cd: 3, alcance: 140 } },
-  { id: 'canteiro',  nome: 'Canteiro de Tomate', preco: 24, desc: 'Brota um tomatinho a cada {v} s.',
+  { id: 'canteiro',  nome: trad('Canteiro de Tomate', 'Tomato Patch'), preco: 24, desc: trad('Brota um tomatinho a cada {v} s.', 'Grows a cherry tomato every {v}s.'),
     estrutura: { tipo: 'horta', cd: 16 } },
   // únicos
-  { id: 'tomateiro',   nome: 'Pé de Tomate',      preco: 20, r: 2, unico: true, desc: 'Tomatinhos caem 3× mais e curam o dobro.' },
-  { id: 'trevo',       nome: 'Trevo de 4 Folhas', preco: 22, r: 2, unico: true, efeito: { sorte: 5 }, desc: 'A primeira troca de cada feira é grátis.' },
-  { id: 'fermento',    nome: 'Fermento',          preco: 24, r: 2, unico: true, desc: 'Explosões 35% maiores.' },
-  { id: 'composteira', nome: 'Composteira',       preco: 26, r: 2, unico: true, desc: 'No fim da onda, rende 10% das sementes guardadas (até 15).' },
-  { id: 'casca',       nome: 'Casca Grossa',      preco: 28, r: 3, unico: true, desc: 'Ignora o primeiro golpe de cada onda.' },
-  { id: 'cupom',       nome: 'Cupom da Feira',    preco: 30, r: 3, unico: true, desc: 'Tudo na feira custa 12% menos.' },
-  { id: 'coroa',       nome: 'Coroa de Espinhos', preco: 30, r: 3, unico: true, desc: 'Praga que encostar em você leva 10 de dano (cresce com Dano %).' },
-  { id: 'agulha',      nome: 'Agulha de Cacto',   preco: 34, r: 3, unico: true, desc: 'Todo projétil perfura +1 praga.' },
-  { id: 'molho',       nome: 'Molho Ardido',      preco: 38, r: 4, unico: true, desc: 'Críticos causam ×3 em vez de ×2.' },
-  { id: 'minhocario',  nome: 'Minhocário',        preco: 40, r: 4, unico: true, desc: '+3% Dano a cada onda vencida.' },
+  { id: 'tomateiro',   nome: trad('Pé de Tomate', 'Tomato Plant'),      preco: 20, r: 2, unico: true, desc: trad('Tomatinhos caem 3× mais e curam o dobro.', 'Cherry tomatoes drop 3× as often and heal twice as much.') },
+  { id: 'trevo',       nome: trad('Trevo de 4 Folhas', 'Four-Leaf Clover'), preco: 22, r: 2, unico: true, efeito: { sorte: 5 }, desc: trad('A primeira troca de cada feira é grátis.', 'First reroll at each shop is free.') },
+  { id: 'fermento',    nome: trad('Fermento', 'Yeast'),          preco: 24, r: 2, unico: true, desc: trad('Explosões 35% maiores.', '35% larger explosions.') },
+  { id: 'composteira', nome: trad('Composteira', 'Compost Bin'),       preco: 26, r: 2, unico: true, desc: trad('No fim da onda, rende 10% das sementes guardadas (até 15).', 'Earn 10% of saved seeds at wave end (up to 15).') },
+  { id: 'casca',       nome: trad('Casca Grossa', 'Thick Bark'),      preco: 28, r: 3, unico: true, desc: trad('Ignora o primeiro golpe de cada onda.', 'Ignore the first hit of each wave.') },
+  { id: 'cupom',       nome: trad('Cupom da Feira', 'Market Coupon'),    preco: 30, r: 3, unico: true, desc: trad('Tudo na feira custa 12% menos.', 'Everything in the shop costs 12% less.') },
+  { id: 'coroa',       nome: trad('Coroa de Espinhos', 'Crown of Thorns'), preco: 30, r: 3, unico: true, desc: trad('Praga que encostar em você leva 10 de dano (cresce com Dano %).', 'Pests touching you take 10 damage (scales with Damage %).') },
+  { id: 'agulha',      nome: trad('Agulha de Cacto', 'Cactus Needle'),   preco: 34, r: 3, unico: true, desc: trad('Todo projétil perfura +1 praga.', 'All projectiles pierce 1 extra pest.') },
+  { id: 'molho',       nome: trad('Molho Ardido', 'Hot Sauce'),      preco: 38, r: 4, unico: true, desc: trad('Críticos causam ×3 em vez de ×2.', 'Critical hits deal ×3 instead of ×2 damage.') },
+  { id: 'minhocario',  nome: trad('Minhocário', 'Worm Farm'),        preco: 40, r: 4, unico: true, desc: trad('+3% Dano a cada onda vencida.', '+3% damage per wave cleared.') },
 ];
 const itemPorId = (id) => ITENS.find((i) => i.id === id);
 // o jogador tem o item único?
@@ -627,13 +649,13 @@ function descItem(item, r) {
   if (item.estrutura) {
     const d = item.estrutura;
     const v = d.tipo === 'cura' ? curaEstrutura(d, r) : d.tipo === 'horta' ? Math.round(ritmoHorta(d, r)) : Math.max(1, Math.round(danoEstrutura(d, r)));
-    return item.desc.replace('{v}', v) + (d.dano ? ' Cresce com Engenho.' : '');
+    return item.desc.replace('{v}', v) + (d.dano ? trad(' Cresce com Engenho.', ' Scales with Engineering.') : '');
   }
   const ef = descEfeito(efeitoItem(item, r));
   return item.unico ? (ef ? ef + '. ' : '') + item.desc : ef;
 }
 
-function tipoItem(item) { return item.unico ? 'Item único' : item.estrutura ? 'Estrutura' : 'Item'; }
+function tipoItem(item) { return item.unico ? trad('Item único', 'Unique item') : item.estrutura ? trad('Estrutura', 'Structure') : 'Item'; }
 
 const MELHORIAS_NIVEL = [
   { icone: 'semente', efeito: { colheita: 5 } },
@@ -652,19 +674,19 @@ const MELHORIAS_NIVEL = [
 
 // ---------- inimigos (pragas) ----------
 const PRAGAS = {
-  pulgao:  { nome: 'Pulgão',   estreia: 1, vida: 4, vidaPorOnda: 1.5, dano: 1, danoPorOnda: 0.3, vel: 110, raio: 11, cor: '#b6e05a', sementes: 1 },
-  lagarta: { nome: 'Lagarta',  estreia: 2, vida: 10, vidaPorOnda: 4, dano: 2, danoPorOnda: 0.4, vel: 70, raio: 17, cor: '#e6c13a', sementes: 2 },
-  lesma:   { nome: 'Lesma',    estreia: 4, vida: 33, vidaPorOnda: 12, dano: 4, danoPorOnda: 0.55, vel: 42, raio: 22, cor: '#a58bd6', sementes: 3 },
-  besouro: { nome: 'Besouro',  estreia: 6, vida: 19, vidaPorOnda: 6, dano: 3, danoPorOnda: 0.35, vel: 62, raio: 16, cor: '#4c3b8f', sementes: 3, atirador: true },
-  vespa:   { nome: 'Vespa',    estreia: 8, vida: 19, vidaPorOnda: 5, dano: 3, danoPorOnda: 0.45, vel: 85, raio: 13, cor: '#f2b705', sementes: 2, investida: true },
-  joaninha: { nome: 'Joaninha Enfermeira', perigoMin: 1, estreia: 7, antecipada: 3, vida: 20, vidaPorOnda: 4, dano: 2, danoPorOnda: 0.3, vel: 78, raio: 14, cor: '#e43b44', sementes: 3, aura: 145 },
-  casulo: { nome: 'Casulo', perigoMin: 1, estreia: 12, antecipada: 5, vida: 24, vidaPorOnda: 3, dano: 3, danoPorOnda: 0.3, vel: 38, raio: 15, cor: '#ffcd75', sementes: 2 },
-  mariposa: { nome: 'Mariposa', perigoMin: 3, estreia: 10, antecipada: 7, vida: 24, vidaPorOnda: 4, dano: 3, danoPorOnda: 0.4, vel: 72, raio: 14, cor: '#c9b0ff', sementes: 4, aura: 140 },
+  pulgao:  { nome: trad('Pulgão', 'Aphid'),   estreia: 1, vida: 4, vidaPorOnda: 1.5, dano: 1, danoPorOnda: 0.3, vel: 110, raio: 11, cor: '#b6e05a', sementes: 1 },
+  lagarta: { nome: trad('Lagarta', 'Caterpillar'),  estreia: 2, vida: 10, vidaPorOnda: 4, dano: 2, danoPorOnda: 0.4, vel: 70, raio: 17, cor: '#e6c13a', sementes: 2 },
+  lesma:   { nome: trad('Lesma', 'Slug'),    estreia: 4, vida: 33, vidaPorOnda: 12, dano: 4, danoPorOnda: 0.55, vel: 42, raio: 22, cor: '#a58bd6', sementes: 3 },
+  besouro: { nome: trad('Besouro', 'Beetle'),  estreia: 6, vida: 19, vidaPorOnda: 6, dano: 3, danoPorOnda: 0.35, vel: 62, raio: 16, cor: '#4c3b8f', sementes: 3, atirador: true },
+  vespa:   { nome: trad('Vespa', 'Wasp'),    estreia: 8, vida: 19, vidaPorOnda: 5, dano: 3, danoPorOnda: 0.45, vel: 85, raio: 13, cor: '#f2b705', sementes: 2, investida: true },
+  joaninha: { nome: trad('Joaninha Enfermeira', 'Nurse Ladybug'), perigoMin: 1, estreia: 7, antecipada: 3, vida: 20, vidaPorOnda: 4, dano: 2, danoPorOnda: 0.3, vel: 78, raio: 14, cor: '#e43b44', sementes: 3, aura: 145 },
+  casulo: { nome: trad('Casulo', 'Cocoon'), perigoMin: 1, estreia: 12, antecipada: 5, vida: 24, vidaPorOnda: 3, dano: 3, danoPorOnda: 0.3, vel: 38, raio: 15, cor: '#ffcd75', sementes: 2 },
+  mariposa: { nome: trad('Mariposa', 'Moth'), perigoMin: 3, estreia: 10, antecipada: 7, vida: 24, vidaPorOnda: 4, dano: 3, danoPorOnda: 0.4, vel: 72, raio: 14, cor: '#c9b0ff', sementes: 4, aura: 140 },
   // elites: aparecem uma vez em ondas marcadas, têm barra no topo e largam um monte de sementes
-  lesmona: { nome: 'Lesma Gigante',   estreia: 7, vida: 335, vidaPorOnda: 45, dano: 7, danoPorOnda: 0.6, vel: 38, raio: 40, cor: '#b13e53', sementes: 25, elite: true, invoca: true, escala: 2 },
-  besourao:{ nome: 'Besouro Blindado', estreia: 7, vida: 400, vidaPorOnda: 65, dano: 9, danoPorOnda: 0.65, vel: 55, raio: 34, cor: '#b13e53', sementes: 30, elite: true, atirador: true, leque: 5, escala: 2.5 },
-  grilo: { nome: 'Grilo Saltador', estreia: 7, vida: 350, vidaPorOnda: 55, dano: 6, danoPorOnda: 0.6, vel: 60, raio: 36, cor: '#a7f070', sementes: 28, elite: true, escala: 2 },
-  rainha:  { nome: 'Lagarta-Rainha', estreia: 15, vida: 2600, vidaPorOnda: 312, dano: 12, danoPorOnda: 0.5, vel: 55, raio: 48, cor: '#d9a520', sementes: 40, chefe: true },
+  lesmona: { nome: trad('Lesma Gigante', 'Giant Slug'),   estreia: 7, vida: 335, vidaPorOnda: 45, dano: 7, danoPorOnda: 0.6, vel: 38, raio: 40, cor: '#b13e53', sementes: 25, elite: true, invoca: true, escala: 2 },
+  besourao:{ nome: trad('Besouro Blindado', 'Armored Beetle'), estreia: 7, vida: 400, vidaPorOnda: 65, dano: 9, danoPorOnda: 0.65, vel: 55, raio: 34, cor: '#b13e53', sementes: 30, elite: true, atirador: true, leque: 5, escala: 2.5 },
+  grilo: { nome: trad('Grilo Saltador', 'Jumping Cricket'), estreia: 7, vida: 350, vidaPorOnda: 55, dano: 6, danoPorOnda: 0.6, vel: 60, raio: 36, cor: '#a7f070', sementes: 28, elite: true, escala: 2 },
+  rainha:  { nome: trad('Lagarta-Rainha', 'Caterpillar Queen'), estreia: 15, vida: 2600, vidaPorOnda: 312, dano: 12, danoPorOnda: 0.5, vel: 55, raio: 48, cor: '#d9a520', sementes: 40, chefe: true },
 };
 
 // ---------- estado ----------
@@ -673,7 +695,7 @@ const teclas = new Set();
 
 function novoJogo() {
   const opcoes = Arte.cenarios.filter(id => id !== save.ultimoCenario);
-  const cenario = opcoes[Math.floor(Math.random() * opcoes.length)];
+  const cenario = localEscolhido || opcoes[Math.floor(Math.random() * opcoes.length)];
   save.ultimoCenario = cenario;
   gravarSave();
   chaoImg = null;
@@ -821,7 +843,7 @@ function direcaoEntrada() {
 }
 
 // ---------- telas (HTML) ----------
-const TELAS = ['tela-inicio', 'tela-conquistas', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim', 'tela-som'];
+const TELAS = ['tela-inicio', 'tela-local', 'tela-conquistas', 'tela-nivel', 'tela-loja', 'tela-pausa', 'tela-fim', 'tela-som'];
 function mostrar(id) {
   soltarManche();
   document.body.classList.remove('na-onda');
@@ -841,7 +863,45 @@ maisOpcoes.onclick = () => {
   maisOpcoes.setAttribute('aria-expanded', maisOpcoes.getAttribute('aria-expanded') !== 'true');
 };
 
-$('btn-jogar').onclick = comecar;
+const locais = {
+  '': trad('Aleatório', 'Random'), horta: trad('Horta', 'Garden'),
+  clareira: trad('Clareira', 'Clearing'), geada: trad('Geada', 'Frost'),
+  outono: trad('Outono', 'Autumn'), bosqueLunar: trad('Bosque Lunar', 'Moonlit Grove'),
+};
+let localEscolhido = '';
+function selecionarLocal(id) {
+  localEscolhido = id;
+  for (const b of $('locais').children) {
+    b.setAttribute('aria-pressed', b.value === id);
+    b.classList.toggle('escolhida', b.value === id);
+  }
+  $('resumo-local').textContent = [CLASSES[classesEscolhidas[0]].nome, locais[id],
+    trad('Perigo ', 'Danger ') + perigoEscolhido, trad('15 ondas', '15 waves')].join(' · ');
+}
+$('btn-jogar').onclick = () => {
+  if (!$('locais').childElementCount) {
+    for (const id of ['', ...Arte.cenarios]) {
+      const b = document.createElement('button');
+      b.className = 'carta classe clicavel';
+      b.value = id;
+      const imagem = document.createElement('span');
+      imagem.className = 'icone';
+      if (id) imagem.append(Arte.chao(120, 84, id));
+      else imagem.textContent = '?';
+      const nome = document.createElement('span');
+      nome.className = 'nome';
+      nome.textContent = locais[id];
+      b.append(imagem, nome);
+      b.onclick = () => selecionarLocal(id);
+      $('locais').append(b);
+    }
+  }
+  selecionarLocal('');
+  mostrar('tela-local');
+  $('locais').firstChild.focus({ preventScroll: true });
+};
+$('voltar-herois').onclick = () => { mostrar('tela-inicio'); $('btn-jogar').focus(); };
+$('iniciar').onclick = comecar;
 $('btn-reiniciar').onclick = comecar;
 $('btn-classes').onclick = () => { jogo = null; desenharClasses(); mostrar('tela-inicio'); };
 $('btn-continuar').onclick = continuar;
@@ -874,10 +934,10 @@ controlesVolume.forEach((input) => {
   input.addEventListener('change', () => { if (input.dataset.canal === 'efeitos') Som.tocar('coleta'); });
 });
 $('btn-apagar').onclick = () => {
-  if (!confirm('Apagar conquistas, recordes e níveis de Perigo liberados?')) return;
+  if (!confirm(trad('Apagar conquistas, recordes e níveis de Perigo liberados?', 'Erase achievements, records and unlocked Danger levels?'))) return;
   save = saveVazio();
   gravarSave();
-  classesEscolhidas = ['jardineiro']; filtroClasse = 'Todas';
+  classesEscolhidas = ['jardineiro']; filtroClasse = todasClasses;
   perigoEscolhido = 0;
   desenharConquistas();
 };
@@ -912,7 +972,7 @@ function aplicarEfeito(efeito) {
 
 // ---------- fim de onda: níveis e loja ----------
 function fimDaOnda() {
-  Debug.evento(`fim da onda ${jogo.onda}`);
+  Debug.evento(`${trad('fim da onda ', 'end of wave ')}${jogo.onda}`);
   // garantia: se algo não chegou a voar até o Brocolator, conta do mesmo jeito
   for (const g of jogo.gotas) { if (g.cura) curar(g.cura); else ganharSementes(g.valor); }
   jogo.gotas = [];
@@ -946,10 +1006,10 @@ function entreOndas() {
     notas.push('Elite: ' + item.nome + ' IV');
     jogo.premioElite = null;
   }
-  if (jogo.colheitaRecebida) notas.push('Colheita: +' + jogo.colheitaRecebida + ' sementes e XP');
+  if (jogo.colheitaRecebida) notas.push(trad('Colheita: +', 'Harvest: +') + jogo.colheitaRecebida + trad(' sementes e XP', ' seeds and XP'));
   if (tem('composteira')) {
     const juros = Math.min(15, Math.floor(jogo.sementes * 0.1));
-    if (juros > 0) { somarSementes(juros); notas.push(`Composteira: +${juros} sementes`); }
+    if (juros > 0) { somarSementes(juros); notas.push(`${trad('Composteira: +', 'Compost Bin: +')}${juros}${trad(' sementes', ' seeds')}`); }
   }
   jogo.notaLoja = notas.join(' · ');
   if (tem('minhocario')) aplicarEfeito({ dano: 3 });
@@ -981,7 +1041,7 @@ function desenharNivel() {
   const box = $('opcoes-nivel');
   box.innerHTML = '';
   for (const op of jogo.opcoesNivel) {
-    const c = carta(Arte.url(op.icone), descEfeito(op.efeito), '', 'Melhoria');
+    const c = carta(Arte.url(op.icone), descEfeito(op.efeito), '', trad('Melhoria', 'Upgrade'));
     pintarRaridade(c, op.r);
     c.classList.add('clicavel');
     c.onclick = () => {
@@ -1110,6 +1170,7 @@ function juntarArma(arma) {
 }
 
 function fundir(arma, pago = 0) {
+  conquistar('fusao');
   arma.nivel++;
   arma.pago = (arma.pago || 0) + pago;
   if (classe('enxertador')) jogo.atrib.dano += 3;
@@ -1173,12 +1234,22 @@ function linhasEfeito(efeito) {
 }
 
 // tela inicial: escolha das classes do Brocolator
-function desenharClasses() {
+function desenharClasses(inspecionada = null) {
+  const opcoes = Object.entries(CLASSES).map(([id, cl]) => ({ id, cl, livre: liberado('classe', id) }));
+  opcoes.sort((a, b) => Number(b.livre) - Number(a.livre));
+  const total = opcoes.length;
+  const livres = opcoes.filter(op => op.livre).length;
+  $('progresso-classes').textContent = livres === total
+    ? trad('Todas as classes liberadas!', 'All classes unlocked!')
+    : ingles
+    ? livres + ' of ' + total + ' unlocked · Select a lock to see its challenge'
+    : livres + ' de ' + total + ' liberadas · Selecione um cadeado para ver o desafio';
+  $('btn-jogar').disabled = !!inspecionada;
   const filtros = $('filtros-classe'), box = $('opcoes-classe');
   filtros.replaceChildren();
   box.replaceChildren();
   const selecionada = classesEscolhidas[0];
-  for (const grupo of new Set(['Todas', ...Object.values(CLASSES).map(c => c.grupo)])) {
+  for (const grupo of new Set([todasClasses, ...Object.values(CLASSES).map(c => c.grupo)])) {
     const b = document.createElement('button');
     b.className = 'mini' + (grupo === filtroClasse ? ' escolhido' : '');
     b.textContent = grupo;
@@ -1192,24 +1263,28 @@ function desenharClasses() {
     };
     filtros.append(b);
   }
-  for (const [id, cl] of Object.entries(CLASSES)) {
-    if (filtroClasse !== 'Todas' && cl.grupo !== filtroClasse) continue;
-    const livre = liberado('classe', id);
+  for (const { id, cl, livre } of opcoes) {
+    if (filtroClasse !== todasClasses && cl.grupo !== filtroClasse) continue;
+    const indice = box.childElementCount;
     const c = carta(livre ? Arte.urlHeroi([id]) : Arte.url('cadeado'), cl.nome, '', '');
     c.classList.add('classe');
     box.append(c);
     if (!livre) {
       c.classList.add('trancada');
-      c.querySelector('.desc').textContent = CONQUISTAS.find(q => q.libera.tipo === 'classe' && q.libera.id === id).desc;
-      continue;
+      c.setAttribute('aria-label', cl.nome + ' · ' + requisito('classe', id).desc);
     }
     c.classList.add('clicavel');
-    c.classList.toggle('escolhida', selecionada === id);
+    c.classList.toggle('escolhida', (inspecionada || selecionada) === id);
     c.setAttribute('role', 'button');
-    c.setAttribute('aria-pressed', selecionada === id);
+    c.setAttribute('aria-pressed', (inspecionada || selecionada) === id);
     c.tabIndex = 0;
     c.onclick = () => {
       Som.tocar('clique');
+      if (!livre) {
+        desenharClasses(inspecionada === id ? null : id);
+        box.children[indice].focus({ preventScroll: true });
+        return;
+      }
       classesEscolhidas = [id];
       save.classes = [id];
       gravarSave();
@@ -1229,11 +1304,21 @@ function desenharClasses() {
     div.textContent = texto;
     resumo.append(div);
   }
+  if (inspecionada) {
+    linha('resumo-titulo', CLASSES[inspecionada].nome);
+    linha('ruim', requisito('classe', inspecionada).desc);
+    const voltar = document.createElement('button');
+    voltar.className = 'mini';
+    voltar.textContent = trad('Voltar para ', 'Back to ') + cl.nome;
+    voltar.onclick = () => { desenharClasses(); $('btn-jogar').focus(); };
+    resumo.append(voltar);
+    return;
+  }
   linha('resumo-titulo', cl.nome + ' · ' + nomeArma({ id: cl.arma, ima: selecionada === 'catador' }));
   linha('bom', cl.desc);
   linha('ruim', cl.limite);
   const rec = recordeDe(classesEscolhidas);
-  if (rec) linha('recorde', 'Recorde: ' + textoRecorde(rec));
+  if (rec) linha('recorde', trad('Recorde: ', 'Best: ') + textoRecorde(rec));
   desenharPerigo();
 }
 
@@ -1247,9 +1332,9 @@ function desenharPerigo() {
     b.setAttribute('aria-pressed', n === perigoEscolhido);
     if (n > save.perigoMax) {
       b.disabled = true;
-      b.title = `Vença no Perigo ${n - 1} para liberar`;
+      b.title = `${trad('Vença no Perigo ', 'Win on Danger ')}${n - 1}${trad(' para liberar', ' to unlock')}`;
       const ic = document.createElement('img');
-      ic.src = Arte.url('cadeado'); ic.className = 'ic-botao'; ic.alt = 'trancado';
+      ic.src = Arte.url('cadeado'); ic.className = 'ic-botao'; ic.alt = trad('trancado', 'locked');
       b.append(ic, ` ${n}`);
     } else b.textContent = n;
     b.onclick = () => {
@@ -1262,7 +1347,7 @@ function desenharPerigo() {
     box.appendChild(b);
   });
   let txt = descPerigo(perigoEscolhido);
-  if (save.perigoMax < PERIGOS.length - 1) txt += ` Vença no Perigo ${save.perigoMax} para liberar o ${save.perigoMax + 1}.`;
+  if (save.perigoMax < PERIGOS.length - 1) txt += `${trad(' Vença no Perigo ', ' Win on Danger ')}${save.perigoMax}${trad(' para liberar o ', ' to unlock ')}${save.perigoMax + 1}.`;
   $('desc-perigo').textContent = txt;
 }
 
@@ -1271,7 +1356,7 @@ function desenharPerigo() {
 function chaveClasses(classes) { return classes.length ? [...classes].sort().join('+') : 'nenhuma'; }
 function recordeDe(classes) { return save.recordes[chaveClasses(classes)]; }
 function textoRecorde(r) {
-  return `onda ${r.onda}` + (r.vitorias ? ` · ${r.vitorias} vitória${r.vitorias > 1 ? 's' : ''} · até o Perigo ${r.perigo}` : '');
+  return `${trad('onda ', 'wave ')}${r.onda}` + (r.vitorias ? ` · ${r.vitorias}${trad(' vitória', ' win')}${r.vitorias > 1 ? 's' : ''}${trad(' · até o Perigo ', ' · up to Danger ')}${r.perigo}` : '');
 }
 function registrarRecorde(vitoria) {
   const k = chaveClasses(jogo.classes);
@@ -1283,7 +1368,7 @@ function registrarRecorde(vitoria) {
 
 function desenharConquistas() {
   const feitas = CONQUISTAS.filter((c) => save.conquistas[c.id]).length;
-  $('resumo-conquistas').textContent = `${feitas} de ${CONQUISTAS.length} conquistas · ${save.pragas} pragas eliminadas · Perigo liberado até ${save.perigoMax}`;
+  $('resumo-conquistas').textContent = `${feitas}${trad(' de ', ' of ')}${CONQUISTAS.length}${trad(' conquistas · ', ' achievements · ')}${save.pragas}${trad(' pragas eliminadas · Perigo liberado até ', ' pests defeated · Highest Danger unlocked: ')}${save.perigoMax}`;
   const box = $('lista-conquistas');
   box.innerHTML = '';
   for (const c of CONQUISTAS) {
@@ -1291,12 +1376,12 @@ function desenharConquistas() {
     const l = document.createElement('div');
     l.className = 'conquista' + (feita ? ' feita' : '');
     const img = document.createElement('img');
-    img.src = Arte.url(feita ? 'trofeu' : 'cadeado'); img.alt = feita ? 'feita' : 'trancada';
+    img.src = Arte.url(feita ? 'trofeu' : 'cadeado'); img.alt = feita ? trad('feita', 'completed') : trad('trancada', 'locked');
     const txt = document.createElement('div');
     const nome = document.createElement('b'); nome.textContent = c.nome;
     const desc = document.createElement('span'); desc.textContent = c.desc;
     const premio = document.createElement('span'); premio.className = 'premio';
-    premio.textContent = (feita ? 'Liberou: ' : 'Libera: ') + nomeLiberado(c.libera);
+    premio.textContent = (feita ? trad('Liberou: ', 'Unlocked: ') : trad('Libera: ', 'Unlocks: ')) + premios(c);
     txt.append(nome, desc, premio);
     l.append(img, txt);
     box.appendChild(l);
@@ -1304,10 +1389,10 @@ function desenharConquistas() {
   const rec = $('lista-recordes');
   rec.innerHTML = '';
   const chaves = Object.keys(save.recordes).sort((a, b) => save.recordes[b].onda - save.recordes[a].onda);
-  if (!chaves.length) { const s0 = document.createElement('span'); s0.textContent = 'Nenhuma partida ainda.'; rec.appendChild(s0); }
+  if (!chaves.length) { const s0 = document.createElement('span'); s0.textContent = trad('Nenhuma partida ainda.', 'No runs yet.'); rec.appendChild(s0); }
   for (const k of chaves) {
     const sp = document.createElement('span');
-    const nomes = k === 'nenhuma' ? 'Sem classe' : k.split('+').map((id) => (CLASSES[id] ? CLASSES[id].nome : id)).join(' + ');
+    const nomes = k === 'nenhuma' ? trad('Sem classe', 'No class') : k.split('+').map((id) => (CLASSES[id] ? CLASSES[id].nome : id)).join(' + ');
     sp.textContent = `${nomes}: ${textoRecorde(save.recordes[k])}`;
     rec.appendChild(sp);
   }
@@ -1385,7 +1470,7 @@ function desenharLoja() {
   $('loja-previa').textContent = previaOnda(jogo.onda + 1);
   $('loja-nota').textContent = jogo.notaLoja;
   $('loja-sementes').textContent = jogo.sementes;
-  $('custo-rerolar').textContent = jogo.trocaGratis ? 'grátis' : jogo.custoRerolar;
+  $('custo-rerolar').textContent = jogo.trocaGratis ? trad('grátis', 'free') : jogo.custoRerolar;
   $('btn-rerolar').disabled = jogo.sementes < custoTroca() || jogo.loja.every((o) => o.travado);
 
   const contagem = contarClassesArma();
@@ -1395,7 +1480,7 @@ function desenharLoja() {
     let c;
     if (of.tipo === 'arma') {
       const a = ARMAS[of.id];
-      c = carta(Arte.url('arma_' + of.id), `${a.nome} ${ROMANOS[of.nivel]}`, a.desc, 'Arma');
+      c = carta(Arte.url('arma_' + of.id), `${a.nome} ${ROMANOS[of.nivel]}`, a.desc, trad('Arma', 'Weapon'));
       pintarRaridade(c, of.nivel);
       const tags = document.createElement('div');
       tags.className = 'etiquetas';
@@ -1409,11 +1494,11 @@ function desenharLoja() {
     const semEspaco = of.tipo === 'arma' && !podeComprarArma(of);
     const vaiJuntar = of.tipo === 'arma' && jogo.armas.length >= limiteArmas() && !semEspaco;
     const b = document.createElement('button');
-    if (of.comprado) b.textContent = 'Comprado';
-    else if (semEspaco) b.textContent = 'Sem espaço';
+    if (of.comprado) b.textContent = trad('Comprado', 'Purchased');
+    else if (semEspaco) b.textContent = trad('Sem espaço', 'No space');
     else {
-      const ic = document.createElement('img'); ic.src = Arte.url('semente'); ic.className = 'ic-botao'; ic.alt = 'sementes';
-      b.append(ic, ` ${of.preco}` + (vaiJuntar ? ' · junta' : ''));
+      const ic = document.createElement('img'); ic.src = Arte.url('semente'); ic.className = 'ic-botao'; ic.alt = trad('sementes', 'seeds');
+      b.append(ic, ` ${of.preco}` + (vaiJuntar ? trad(' · junta', ' · merge') : ''));
     }
     b.disabled = of.comprado || jogo.sementes < of.preco || semEspaco;
     b.onclick = () => comprar(of);
@@ -1421,7 +1506,7 @@ function desenharLoja() {
     linha.className = 'acoes';
     linha.appendChild(b);
     if (!of.comprado) {
-      const t = botaoMini(of.travado ? 'Travada' : 'Travar', 'Guarda esta oferta: ela não sai nas trocas e volta na próxima feira', () => travar(of));
+      const t = botaoMini(of.travado ? trad('Travada', 'Locked') : trad('Travar', 'Lock'), trad('Guarda esta oferta: ela não sai nas trocas e volta na próxima feira', 'Keeps this offer through rerolls and into the next shop'), () => travar(of));
       t.setAttribute('aria-pressed', of.travado);
       if (of.travado) t.classList.add('escolhido');
       linha.appendChild(t);
@@ -1440,7 +1525,7 @@ function desenharLoja() {
     if (!a) {
       const v = document.createElement('button');
       v.className = 'slot vazio'; v.disabled = true;
-      v.setAttribute('aria-label', 'Espaço vazio');
+      v.setAttribute('aria-label', trad('Espaço vazio', 'Empty slot'));
       $('lista-armas').appendChild(v);
       continue;
     }
@@ -1454,19 +1539,19 @@ function desenharLoja() {
       if (s.classList.contains('aberto')) return fecharBalao();
       const botoes = [];
       if (armaParaJuntar(a.id, a.nivel, a)) {
-        botoes.push(botaoMini('Juntar', `Junta com outra ${nome} e vira nível ${ROMANOS[a.nivel + 1]}`, () => juntarArma(a)));
+        botoes.push(botaoMini(trad('Juntar', 'Merge'), `${trad('Junta com outra ', 'Merge with another ')}${nome}${trad(' e vira nível ', ' to reach tier ')}${ROMANOS[a.nivel + 1]}`, () => juntarArma(a)));
       }
-      const v = botaoMini(`Vender +${valorVenda(a)}`, 'Vende a arma e libera o espaço', () => venderArma(a));
+      const v = botaoMini(`${trad('Vender +', 'Sell +')}${valorVenda(a)}`, trad('Vende a arma e libera o espaço', 'Sell the weapon and free the slot'), () => venderArma(a));
       v.disabled = jogo.armas.length <= 1;
       botoes.push(v);
-      abrirBalao(s, { tipo: 'Arma · ' + RARIDADES[a.nivel].nome, cor: RARIDADES[a.nivel].cor, nome, desc: a.ima ? 'Dispara ervilhas. Combine com outro Atirador de Ervilha.' : def.desc, classes: def.classes, botoes });
+      abrirBalao(s, { tipo: trad('Arma · ', 'Weapon · ') + RARIDADES[a.nivel].nome, cor: RARIDADES[a.nivel].cor, nome, desc: a.ima ? trad('Dispara ervilhas. Combine com outro Atirador de Ervilha.', 'Fires peas. Merge with another Pea Shooter.') : def.desc, classes: def.classes, botoes });
     };
     $('lista-armas').appendChild(s);
   }
 
   // itens do jogador, agrupados; tocar mostra o que o item faz
   $('lista-itens').innerHTML = '';
-  if (!jogo.itens.length) $('lista-itens').textContent = 'Nenhum item';
+  if (!jogo.itens.length) $('lista-itens').textContent = trad('Nenhum item', 'No items');
   const grupos = new Map();
   for (const it of jogo.itens) { const k = it.id + '|' + it.r; grupos.set(k, (grupos.get(k) || 0) + 1); }
   for (const [k, qtd] of grupos) {
@@ -1493,8 +1578,8 @@ function desenharLoja() {
     s.appendChild(etiquetaClasse(id));
     const prox = Math.max(MIN_CONJUNTO, qtd + 1);
     const proxBonus = bonusConjunto(id, prox);
-    let txt = `${qtd} · ${atual ? fmtEfeito(cl.atrib, atual) : 'sem bônus'}`;
-    if (proxBonus > atual) txt += ` · com ${prox}: ${fmtEfeito(cl.atrib, proxBonus)}`;
+    let txt = `${qtd} · ${atual ? fmtEfeito(cl.atrib, atual) : trad('sem bônus', 'no bonus')}`;
+    if (proxBonus > atual) txt += `${trad(' · com ', ' · with ')}${prox}: ${fmtEfeito(cl.atrib, proxBonus)}`;
     s.append(txt);
     $('lista-conjuntos').appendChild(s);
   }
@@ -1504,7 +1589,7 @@ function desenharLoja() {
   const retrato = document.createElement('img');
   retrato.src = Arte.urlHeroi(jogo.classes); retrato.alt = '';
   const nomes = document.createElement('span');
-  nomes.textContent = jogo.classes.length ? jogo.classes.map((id) => CLASSES[id].nome).join(' + ') : 'Sem classe';
+  nomes.textContent = jogo.classes.length ? jogo.classes.map((id) => CLASSES[id].nome).join(' + ') : trad('Sem classe', 'No class');
   $('lista-classes').append(retrato, nomes);
 
   $('lista-atributos').innerHTML = '';
@@ -1524,9 +1609,9 @@ function desenharLoja() {
 function previaOnda(n) {
   const info = ondaInfo(n);
   const partes = [`${info.dur}s`];
-  if (info.especial === 'rainha') partes.push(n === ONDA_FINAL ? 'a Lagarta-Rainha chega!' : 'a Lagarta-Rainha voltou, mais forte!');
-  if (info.novo) partes.push(`nova praga: ${PRAGAS[info.novo].nome}`);
-  if (info.especial === 'horda') partes.push('horda de pulgões');
+  if (info.especial === 'rainha') partes.push(n === ONDA_FINAL ? trad('a Lagarta-Rainha chega!', 'the Caterpillar Queen arrives!') : trad('a Lagarta-Rainha voltou, mais forte!', 'the Caterpillar Queen is back and stronger!'));
+  if (info.novo) partes.push(`${trad('nova praga: ', 'new pest: ')}${PRAGAS[info.novo].nome}`);
+  if (info.especial === 'horda') partes.push(trad('horda de pulgões', 'aphid horde'));
   if (info.especial && info.especial.startsWith('elite:')) partes.push(`elite: ${PRAGAS[info.especial.slice(6)].nome}`);
   return partes.join(' · ');
 }
@@ -1543,6 +1628,8 @@ function proximaOnda() {
   jogo.eliteNasceu = false;
   jogo.chefeNasceu = false;
   jogo.cascaPronta = tem('casca');
+  if (jogo.onda >= 5) conquistar('onda5');
+  if (jogo.onda >= 8 && classe('inventor')) conquistar('engenho8');
   if (jogo.onda >= 10) conquistar('onda10');
   if (jogo.infinito && jogo.onda >= 20) conquistar('infinito20');
   anunciarOnda();
@@ -1558,37 +1645,41 @@ function anunciarOnda() {
   const info = ondaInfo(jogo.onda);
   const final = jogo.onda === ONDA_FINAL;
   let sub = '';
-  if (ondaDeRainha()) sub = final ? 'A RAINHA CHEGOU' : 'A RAINHA VOLTOU';
-  else if (info.especial === 'horda') sub = 'CUIDADO: HORDA';
-  else if (info.especial && info.especial.startsWith('elite:')) sub = 'CUIDADO: ELITE';
-  else if (info.novo) sub = 'NOVA PRAGA: ' + semAcento(PRAGAS[info.novo].nome).toUpperCase();
-  anunciar(final ? 'ONDA FINAL' : `ONDA ${jogo.onda}`, ondaDeRainha() ? '#ef7d57' : '#ffcd75', sub);
+  if (ondaDeRainha()) sub = final ? trad('A RAINHA CHEGOU', 'THE QUEEN IS HERE') : trad('A RAINHA VOLTOU', 'THE QUEEN RETURNS');
+  else if (info.especial === 'horda') sub = trad('CUIDADO: HORDA', 'WARNING: HORDE');
+  else if (info.especial && info.especial.startsWith('elite:')) sub = trad('CUIDADO: ELITE', 'WARNING: ELITE');
+  else if (info.novo) sub = trad('NOVA PRAGA: ', 'NEW PEST: ') + semAcento(PRAGAS[info.novo].nome).toUpperCase();
+  anunciar(final ? trad('ONDA FINAL', 'FINAL WAVE') : `${trad('ONDA ', 'WAVE ')}${jogo.onda}`, ondaDeRainha() ? '#ef7d57' : '#ffcd75', sub);
 }
 // a fonte pixelada não tem maiúsculas acentuadas
 function semAcento(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
 function fim(vitoria) {
   jogo.estado = 'fim';
-  Debug.evento(vitoria ? 'vitória' : 'derrota');
+  Debug.evento(vitoria ? trad('vitória', 'victory') : 'derrota');
   Som.musica(false);
   Som.tocar(vitoria ? 'vitoria' : 'derrota');
   registrarRecorde(vitoria);
   let novidade = '';
   if (vitoria) {
     conquistar('vitoria');
+    for (const alvo of [jogo.classes[0], jogo.cenario]) {
+      const id = 'ganhou-' + alvo;
+      if (CONQUISTAS.some(c => c.id === id)) conquistar(id);
+    }
     if (jogo.perigo >= 1) conquistar('perigo1');
     if (jogo.perigo >= 3) conquistar('perigo3');
     const prox = Math.min(PERIGOS.length - 1, jogo.perigo + 1);
-    if (prox > save.perigoMax) { save.perigoMax = prox; novidade = `Perigo ${prox} liberado!`; }
+    if (prox > save.perigoMax) { save.perigoMax = prox; novidade = `${trad('Perigo ', 'Danger ')}${prox}${trad(' liberado!', ' unlocked!')}`; }
   }
   gravarSave();
-  $('fim-titulo').textContent = vitoria ? 'A horta está salva!' : 'O brócolis murchou...';
+  $('fim-titulo').textContent = vitoria ? trad('A horta está salva!', 'The garden is safe!') : trad('O brócolis murchou...', 'The broccoli wilted...');
   let txt = vitoria
-    ? `Você derrotou a Lagarta-Rainha! Nível ${jogo.nivel}, ${jogo.armas.length} armas.`
-    : `Você chegou à onda ${jogo.onda}${jogo.infinito ? ' do modo infinito' : ''} no nível ${jogo.nivel}.`;
-  if (jogo.perigo) txt += ` Perigo ${jogo.perigo}.`;
-  if (jogo.classes.length) txt += ' Classe: ' + jogo.classes.map((id) => CLASSES[id].nome).join(' + ') + '.';
-  txt += ` ${jogo.abates} pragas eliminadas.`;
+    ? `${trad('Você derrotou a Lagarta-Rainha! Nível ', 'You defeated the Caterpillar Queen! Level ')}${jogo.nivel}, ${jogo.armas.length}${jogo.armas.length === 1 ? trad(' arma.', ' weapon.') : trad(' armas.', ' weapons.')}`
+    : `${trad('Você chegou à onda ', 'You reached wave ')}${jogo.onda}${jogo.infinito ? trad(' do modo infinito', ' in endless mode') : ''}${trad(' no nível ', ' at level ')}${jogo.nivel}.`;
+  if (jogo.perigo) txt += `${trad(' Perigo ', ' Danger ')}${jogo.perigo}.`;
+  if (jogo.classes.length) txt += trad(' Classe: ', ' Class: ') + jogo.classes.map((id) => CLASSES[id].nome).join(' + ') + '.';
+  txt += ` ${jogo.abates}${jogo.abates === 1 ? trad(' praga eliminada.', ' pest defeated.') : trad(' pragas eliminadas.', ' pests defeated.')}`;
   $('fim-texto').textContent = txt;
   $('fim-novidade').textContent = novidade;
   $('btn-infinito').classList.toggle('oculta', !vitoria);
@@ -1618,10 +1709,10 @@ function ganharXP(n) {
     jogo.xp -= xpParaNivel(jogo.nivel);
     jogo.nivel++;
     jogo.niveisPendentes++;
-    Debug.evento(`subiu para o nível ${jogo.nivel}`);
+    Debug.evento(`${trad('subiu para o nível ', 'reached level ')}${jogo.nivel}`);
     jogo.atrib.vidaMax += 1;
     jogo.jogador.vida += 1;
-    texto(jogo.jogador.x, jogo.jogador.y - 40, 'NIVEL!', '#b6e67d', 18);
+    texto(jogo.jogador.x, jogo.jogador.y - 40, trad('NIVEL!', 'LEVEL UP!'), '#b6e67d', 18);
     Som.tocar('nivel');
   }
 }
@@ -1672,7 +1763,7 @@ function pontoLonge(distMin = 300) {
 
 function anunciar(texto, cor = '#ffcd75', sub = '') {
   jogo.anuncio = { texto, sub, cor, t: 2.6 };
-  Debug.evento(`anúncio: ${texto}${sub ? ' · ' + sub : ''}`);
+  Debug.evento(`${trad('anúncio: ', 'announcement: ')}${texto}${sub ? ' · ' + sub : ''}`);
 }
 
 function agendarPraga(id, x, y, limite = ondaInfo(jogo.onda).max) {
@@ -1742,7 +1833,7 @@ function atualizarSpawn(dt) {
       const formacao = escolher(['Cerco', 'Pinça', 'Três frentes'].filter(f => !jogo.hordas.includes(f)));
       jogo.hordas.push(formacao);
       agendarHorda(formacao);
-      anunciar('HORDA!', '#e43b44', semAcento(formacao).toUpperCase());
+      anunciar(trad('HORDA!', 'HORDE!'), '#e43b44', semAcento(ingles ? { Cerco: 'Surround', 'Pinça': 'Pincer', 'Três frentes': 'Three fronts' }[formacao] : formacao).toUpperCase());
       Som.tocar('investida');
     }
   }
@@ -1776,16 +1867,16 @@ function machucarJogador(dano) {
   if (jogo.cascaPronta) { // Casca Grossa: o primeiro golpe da onda não conta
     jogo.cascaPronta = false;
     j.invuln = 0.6;
-    texto(j.x, j.y - 30, 'CASCA!', '#ffcd75', 16);
-    Debug.evento(`Casca Grossa ignorou ${dano.toFixed(1)} de dano`);
+    texto(j.x, j.y - 30, trad('CASCA!', 'BARK!'), '#ffcd75', 16);
+    Debug.evento(`${trad('Casca Grossa ignorou ', 'Thick Bark ignored ')}${dano.toFixed(1)}${trad(' de dano', ' damage')}`);
     Som.tocar('acerto');
     return;
   }
   if (classe('guardiao') && !jogo.defesa) {
     jogo.defesa = 12;
     j.invuln = 0.6;
-    texto(j.x, j.y - 30, 'BLOQUEIO!', '#73eff7', 16);
-    Debug.evento(`Guardião bloqueou ${dano.toFixed(1)} de dano`);
+    texto(j.x, j.y - 30, trad('BLOQUEIO!', 'BLOCK!'), '#73eff7', 16);
+    Debug.evento(`${trad('Guardião bloqueou ', 'Guardian blocked ')}${dano.toFixed(1)}${trad(' de dano', ' damage')}`);
     return;
   }
   if (classe('orvalhista') && !jogo.defesa) {
@@ -1803,7 +1894,7 @@ function machucarJogador(dano) {
   j.invuln = 0.6;
   jogo.tremor = 0.2;
   texto(j.x, j.y - 30, `-${real.toFixed(1)}`, '#ff6b6b', 16);
-  Debug.evento(`levou ${real.toFixed(1)} de dano (${dano.toFixed(1)} antes da armadura)`);
+  Debug.evento(`${trad('levou ', 'took ')}${real.toFixed(1)}${trad(' de dano (', ' damage (')}${dano.toFixed(1)}${trad(' antes da armadura)', ' before armor)')}`);
   Som.tocar('dano');
   if (j.vida <= 0) fim(false);
 }
@@ -1847,7 +1938,7 @@ function praganMorre(e) {
   particulas(e.x, e.y, p.cor, p.chefe ? 60 : p.elite ? 35 : 10);
   Som.tocar(p.chefe || p.elite ? 'explosao' : 'morte');
   jogo.abates++;
-  if (p.elite || p.chefe) Debug.evento(`${p.nome} derrotada`);
+  if (p.elite || p.chefe) Debug.evento(`${p.nome}${trad(' derrotada', ' defeated')}`);
   save.pragas++; // gravado no fim da onda
   if (save.pragas >= 500) conquistar('pragas500');
   if (p.elite) {
@@ -2207,7 +2298,7 @@ function atualizar(dt) {
       e.idade = (e.idade || 0) + dt;
       if (e.vida <= e.vidaMax * 0.6 || e.idade >= 25) {
         e.fase2 = true;
-        texto(e.x, e.y - 60, 'FASE 2!', '#ffcd75', 22);
+        texto(e.x, e.y - 60, trad('FASE 2!', 'PHASE 2!'), '#ffcd75', 22);
       }
     }
     if (e.id === 'grilo') {
@@ -2669,29 +2760,29 @@ function desenharHUD() {
   barraPixel(m, m, lb, 9 * u, j.vida / jogo.atrib.vidaMax, '#b13e53', '#e43b44',
     `${Math.ceil(Math.max(0, j.vida))}/${Math.round(jogo.atrib.vidaMax)}`);
   barraPixel(m, m + 13 * u, lb, 5 * u, jogo.xp / xpParaNivel(jogo.nivel), '#257179', '#38b764');
-  textoPixel(`NV ${jogo.nivel}`, m + lb + 4 * u, m + 15 * u, 3 * u, '#a7f070');
+  textoPixel(`${trad('NV ', 'LV ')}${jogo.nivel}`, m + lb + 4 * u, m + 15 * u, 3 * u, '#a7f070');
 
   // sementes
   const sem = Arte.feito('semente');
   ctx.drawImage(sem, m, m + 22 * u, sem.width * u * 2, sem.height * u * 2);
   textoPixel(String(jogo.sementes), m + 11 * u, m + 27 * u, 4 * u, '#ffcd75');
-  if (!toque) textoPixel(Som.mudo ? 'M: SOM OFF' : 'M: SOM ON', m, m + 38 * u, 2 * u, '#94b0c2'); // no toque há o botão
+  if (!toque) textoPixel(Som.mudo ? trad('M: SOM OFF', 'M: SOUND OFF') : trad('M: SOM ON', 'M: SOUND ON'), m, m + 38 * u, 2 * u, '#94b0c2'); // no toque há o botão
 
   // onda e cronômetro
   const final = jogo.onda === ONDA_FINAL;
-  textoPixel(final ? 'ONDA FINAL' : `ONDA ${jogo.onda}`, W / 2, m + 4 * u, 4 * u, ondaDeRainha() ? '#ef7d57' : '#ffcd75', 'center');
+  textoPixel(final ? trad('ONDA FINAL', 'FINAL WAVE') : `${trad('ONDA ', 'WAVE ')}${jogo.onda}`, W / 2, m + 4 * u, 4 * u, ondaDeRainha() ? '#ef7d57' : '#ffcd75', 'center');
   if (jogo.perigo || jogo.infinito) {
-    const modo = [jogo.perigo ? `PERIGO ${jogo.perigo}` : '', jogo.infinito ? 'INFINITO' : ''].filter(Boolean).join(' - ');
+    const modo = [jogo.perigo ? `${trad('PERIGO ', 'DANGER ')}${jogo.perigo}` : '', jogo.infinito ? trad('INFINITO', 'ENDLESS') : ''].filter(Boolean).join(' - ');
     textoPixel(modo, W - m, m + 3 * u, 2.5 * u, '#ef7d57', 'right');
   }
   const resto = Math.max(0, Math.ceil(jogo.duracaoOnda - jogo.tempoOnda));
   const rainhas = jogo.inimigos.filter((e) => PRAGAS[e.id].chefe);
   const rainha = rainhas[0];
   const grandao = rainha || jogo.inimigos.find((e) => PRAGAS[e.id].elite);
-  textoPixel(rainha && resto === 0 ? 'FURIOSA!' : String(resto), W / 2, m + 14 * u, 6 * u, resto <= 5 ? '#e43b44' : '#f4f4f4', 'center');
+  textoPixel(rainha && resto === 0 ? trad('FURIOSA!', 'ENRAGED!') : String(resto), W / 2, m + 14 * u, 6 * u, resto <= 5 ? '#e43b44' : '#f4f4f4', 'center');
   if (jogo.estado === 'coletando') {
     const final2 = ondaDeRainha();
-    textoPixel(final2 ? 'RAINHA DERROTADA!' : 'ONDA COMPLETA!', W / 2, canvas.height * 0.3, 7 * u, '#a7f070', 'center');
+    textoPixel(final2 ? trad('RAINHA DERROTADA!', 'QUEEN DEFEATED!') : trad('ONDA COMPLETA!', 'WAVE CLEARED!'), W / 2, canvas.height * 0.3, 7 * u, '#a7f070', 'center');
   }
   if (grandao) {
     // com mais de uma Rainha a barra soma a vida de todas

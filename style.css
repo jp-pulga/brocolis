@@ -319,8 +319,9 @@ body.toque.na-onda .hud-botoes { display: flex; }
   #tela-inicio .painel > * { grid-column: 2; }
   #tela-inicio .painel > #logo-heroi { grid-column: 1; grid-row: 1; justify-self: start; width: 40px; height: 35px; }
   #tela-inicio .painel > h1 { grid-column: 1; grid-row: 1; justify-self: end; align-self: center; font-size: 17px; margin: 0; }
-  #tela-inicio p, #tela-inicio h3 { margin: 2px 0 4px; }
-  #tela-inicio .painel > .rodape-inicio { grid-column: 1; grid-row: 2 / span 4; align-self: start; top: 0; bottom: auto; margin: 0; padding: 4px 0 0; }
+  #tela-inicio > .painel > p { display: none; }
+  #tela-inicio h3 { margin: 2px 0 4px; }
+  #tela-inicio .painel > .rodape-inicio { grid-column: 1; grid-row: 2 / span 8; align-self: start; top: 0; bottom: auto; margin: 0; padding: 4px 0 0; }
   .rodape-inicio .resumo { padding: 4px 8px; font-size: 17px; }
   .resumo-titulo { font-size: 9px; margin-bottom: 2px; }
   .linha-perigo .dica { font-size: 16px; }
@@ -385,4 +386,35 @@ body.toque.na-onda .hud-botoes { display: flex; }
   #btn-conquistas, #btn-som-config { font-size: 12px; }
   .rodape-inicio button { min-height: 48px; }
   #desc-perigo { font-size: 22px; }
+}
+
+/* Seleção de herói e local */
+.idioma { text-align: right; }
+#progresso-classes { margin-bottom: 8px; }
+#opcoes-classe { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 94px; }
+#opcoes-classe .classe { padding: 5px 2px; justify-content: center; gap: 2px; }
+#opcoes-classe .icone, #opcoes-classe .icone img { height: 48px; }
+#opcoes-classe .nome { font-size: clamp(16px, 2.5vw, 21px); line-height: 1; }
+#opcoes-classe .trancada { background: #22283e; opacity: 1; border: 4px solid #414e69; }
+#opcoes-classe .trancada .icone img { height: 30px; }
+#opcoes-classe .trancada .nome { color: #bbcad7; }
+#opcoes-classe .trancada.escolhida { border-color: var(--amarelo); }
+#resumo-classes .mini { margin-top: 6px; }
+#locais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#locais .classe { width: 100%; min-width: 0; align-items: center; text-align: center; }
+#locais .icone { width: 100%; color: var(--amarelo); }
+#locais canvas { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+@media (max-width: 850px), (max-height: 520px) {
+  #opcoes-classe { grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); }
+}
+@media (max-width: 590px) {
+  #opcoes-classe { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #locais { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #locais .classe { padding: 5px; }
+  #locais .icone { height: 60px; }
+  #locais .nome { font: 20px/1 var(--corpo); }
+  #btn-jogar { font-size: 13px; }
+}
+@media (max-width: 370px) {
+  #opcoes-classe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

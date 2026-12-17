@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
-  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
   <canvas id="jogo"></canvas>
@@ -22,27 +22,39 @@
   <!-- Menu inicial -->
   <div id="tela-inicio" class="tela">
     <div class="painel largo">
+      <div class="idioma"><button class="mini" id="idioma"><span>Idioma</span> · PT ⇄ EN</button></div>
       <canvas id="logo-heroi" width="32" height="28"></canvas>
       <h1>Brocolator</h1>
       <p>As pragas invadiram a horta! Sobreviva a 15 ondas.</p>
       <p class="dica so-teclado">Mover: <b>WASD</b> ou <b>setas</b> · As armas atiram sozinhas · Pausa: <b>Esc</b> · Som: <b>M</b></p>
       <p class="dica so-toque">Mover: <b>arraste o dedo</b> na tela · As armas atiram sozinhas</p>
-      <h3 class="centro">Classes do Brocolator</h3>
-      <p class="dica">Escolha uma classe para toda a partida. As armas podem mudar na feira.</p>
+      <h3 class="centro">1/2 · Escolha seu herói</h3>
+      <div id="progresso-classes" class="dica"></div>
       <div id="filtros-classe"></div>
       <div id="opcoes-classe" class="cartas"></div>
       <div class="rodape-inicio">
-        <div id="resumo-classes" class="resumo"></div>
+        <div id="resumo-classes" aria-live="polite" class="resumo"></div>
         <button id="mais-opcoes" aria-expanded="false" aria-controls="ajustes-perigo btn-conquistas btn-som-config">Perigo, som e conquistas</button>
         <div id="ajustes-perigo" class="linha-perigo">
           <span class="rotulo">Perigo</span>
           <div id="opcoes-perigo" class="perigos"></div>
           <span id="desc-perigo" class="dica"></span>
         </div>
-        <button id="btn-jogar">Jogar</button>
+        <button id="btn-jogar">Escolher local</button>
         <button id="btn-conquistas">Conquistas</button>
         <button id="btn-som-config">Som</button>
       </div>
+    </div>
+  </div>
+
+  <div id="tela-local" class="tela oculta">
+    <div class="painel largo">
+      <h1>Brocolator</h1>
+      <h3 class="centro">2/2 · Local de deploy</h3>
+      <div id="locais" class="cartas"></div>
+      <div class="resumo" id="resumo-local" aria-live="polite"></div>
+      <button id="voltar-herois">Voltar</button>
+      <button id="iniciar" class="primario">Jogar</button>
     </div>
   </div>
 
@@ -151,6 +163,7 @@
   <script src="src/arte.js?v=37-1"></script>
   <script src="src/som.js?v=33ca4aac"></script>
   <script src="src/debug.js?v=1"></script>
-  <script src="src/jogo.js?v=40"></script>
+  <script src="src/idioma.js?v=1"></script>
+  <script src="src/jogo.js?v=41"></script>
 </body>
 </html>
