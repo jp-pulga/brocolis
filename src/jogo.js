@@ -3,7 +3,7 @@
 // as pragas largam sementes (XP + dinheiro) e entre as ondas há a loja.
 'use strict';
 
-const MUNDO = { w: 1600, h: 1100 };
+const MUNDO = { w: 800, h: 800 };
 // ---------- roteiro das ondas ----------
 // dur: segundos · ritmo: segundos entre grupos (no começo da onda é 30% mais lento, no fim 25% mais rápido)
 // grupo: quantas pragas nascem juntas · mix: chance de cada praga
@@ -1724,14 +1724,14 @@ function atualizarSpawn(dt) {
   const esp = info.especial || '';
   if (esp === 'rainha' && !jogo.chefeNasceu && jogo.tempoOnda > 2) {
     jogo.chefeNasceu = true;
-    const y = jogo.jogador.y > MUNDO.h / 2 ? 260 : MUNDO.h - 260;
+    const y = jogo.jogador.y > MUNDO.h / 2 ? 140 : MUNDO.h - 140;
     const qtd = jogo.onda === ONDA_FINAL ? (perigo().rainhas || 1) : 1; // no infinito volta uma só
     jogo.rainhasNaOnda = qtd;
     for (let k = 0; k < qtd; k++) agendarPraga('rainha', MUNDO.w / 2 + (k - (qtd - 1) / 2) * 420, y);
   }
   if (esp.startsWith('elite:') && !jogo.eliteNasceu && prog > 0.2) {
     jogo.eliteNasceu = true;
-    const id = esp.slice(6), pt = pontoLonge(380);
+    const id = esp.slice(6), pt = pontoLonge(320);
     agendarPraga(id, pt.x, pt.y);
     anunciar('ELITE!', '#ef7d57', semAcento(PRAGAS[id].nome).toUpperCase());
     Som.tocar('chefe');
@@ -2008,8 +2008,8 @@ function montarEstruturas() {
     let x = cx, y = cy;
     if (def.tipo !== 'mina') { // a Batata Enterrada não tem corpo: só as minas aparecem
       for (let t = 0; t < 30; t++) {
-        const a = rand(0, Math.PI * 2), d = def.tipo === 'voador' ? 50 : rand(120, 380);
-        x = cx + Math.cos(a) * d; y = cy + Math.sin(a) * d * 0.75;
+        const a = rand(0, Math.PI * 2), d = def.tipo === 'voador' ? 50 : rand(100, 300);
+        x = cx + Math.cos(a) * d; y = cy + Math.sin(a) * d;
         if (!jogo.estruturas.some((o) => dist2(o, { x, y }) < 85 ** 2)) break;
       }
     }
@@ -2423,8 +2423,8 @@ function redimensionar() {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(innerWidth * dpr);
   canvas.height = Math.round(innerHeight * dpr);
-  // mostra ~1000 x 680 do mundo (680 x 1000 com a tela em pé); o fator é inteiro para os pixels ficarem iguais
-  const [vw, vh] = canvas.height > canvas.width ? [680, 1000] : [1000, 680];
+  // mostra ~680 x 462 do mundo (462 x 680 com a tela em pé); o fator é inteiro para os pixels ficarem iguais
+  const [vw, vh] = canvas.height > canvas.width ? [462, 680] : [680, 462];
   K = Math.max(1, Math.round(Math.min(canvas.width / (vw / ART), canvas.height / (vh / ART))));
   // Aproxima a câmera no celular mantendo os pixels inteiros.
   if (Math.min(innerWidth, innerHeight) <= 640) K += Math.max(1, Math.round(K * 0.25));
