@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
-  <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
   <canvas id="jogo"></canvas>
@@ -22,7 +22,7 @@
   <!-- Menu inicial -->
   <div id="tela-inicio" class="tela">
     <div class="painel largo">
-      <div class="idioma"><button class="mini" id="idioma"><span>Idioma</span> · PT ⇄ EN</button></div>
+      <div class="idioma"><select id="idioma" aria-label="Idioma" dir="ltr"></select></div>
       <canvas id="logo-heroi" width="32" height="28"></canvas>
       <h1>Brocolator</h1>
       <p>As pragas invadiram a horta! Sobreviva a 15 ondas.</p>
@@ -163,7 +163,8 @@
   <script src="src/arte.js?v=37-2"></script>
   <script src="src/som.js?v=33ca4aac"></script>
   <script src="src/debug.js?v=1"></script>
-  <script src="src/idioma.js?v=1"></script>
-  <script src="src/jogo.js?v=42"></script>
+  <script src="src/traducoes.js?v=1"></script>
+  <script src="src/idioma.js?v=2"></script>
+  <script src="src/jogo.js?v=43"></script>
 </body>
 </html>

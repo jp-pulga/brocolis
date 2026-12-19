@@ -770,6 +770,7 @@ function xpParaNivel(n) { return (n + 3) ** 2; }
 
 // ---------- entrada ----------
 addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT') return;
   teclas.add(e.key.toLowerCase());
   if (e.key.toLowerCase() === 'm') alternarSom();
   if (e.key === 'Escape' && jogo) {
@@ -1241,9 +1242,7 @@ function desenharClasses(inspecionada = null) {
   const livres = opcoes.filter(op => op.livre).length;
   $('progresso-classes').textContent = livres === total
     ? trad('Todas as classes liberadas!', 'All classes unlocked!')
-    : ingles
-    ? livres + ' of ' + total + ' unlocked · Select a lock to see its challenge'
-    : livres + ' de ' + total + ' liberadas · Selecione um cadeado para ver o desafio';
+    : livres + '/' + total + trad(' liberadas · Selecione um cadeado para ver o desafio', ' unlocked · Select a lock to see its challenge');
   $('btn-jogar').disabled = !!inspecionada;
   const filtros = $('filtros-classe'), box = $('opcoes-classe');
   filtros.replaceChildren();
@@ -1833,7 +1832,7 @@ function atualizarSpawn(dt) {
       const formacao = escolher(['Cerco', 'Pinça', 'Três frentes'].filter(f => !jogo.hordas.includes(f)));
       jogo.hordas.push(formacao);
       agendarHorda(formacao);
-      anunciar(trad('HORDA!', 'HORDE!'), '#e43b44', semAcento(ingles ? { Cerco: 'Surround', 'Pinça': 'Pincer', 'Três frentes': 'Three fronts' }[formacao] : formacao).toUpperCase());
+      anunciar(trad('HORDA!', 'HORDE!'), '#e43b44', semAcento(trad(formacao, { Cerco: 'Surround', 'Pinça': 'Pincer', 'Três frentes': 'Three fronts' }[formacao])).toUpperCase());
       Som.tocar('investida');
     }
   }

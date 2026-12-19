@@ -49,30 +49,51 @@ const textosMenu = {
 
 // A troca acontece no menu, antes de criar a partida e as tabelas de conteúdo.
 const chaveIdioma = 'brocolator-idioma';
+const idiomas = {
+  en: 'English', zh: '简体中文', hi: 'हिन्दी', es: 'Español', ar: 'العربية',
+  fr: 'Français', bn: 'বাংলা', pt: 'Português', id: 'Bahasa Indonesia', ur: 'اردو'
+};
+
 function lerIdioma() {
   const parametro = new URLSearchParams(location.search).get('lang');
-  if (parametro === 'en' || parametro === 'pt') return parametro;
-  try { return localStorage.getItem(chaveIdioma); } catch { return 'pt'; }
+  if (Object.hasOwn(idiomas, parametro)) return parametro;
+  try {
+    const salvo = localStorage.getItem(chaveIdioma);
+    if (Object.hasOwn(idiomas, salvo)) return salvo;
+  } catch { /* Armazenamento bloqueado. */ }
+  return 'en';
 }
-const ingles = lerIdioma() === 'en';
-function trad(pt, en) { return ingles ? en : pt; }
 
-if (ingles) {
-  document.documentElement.lang = 'en';
-  for (const img of document.querySelectorAll('.ic-semente')) img.alt = 'seeds';
+const idiomaAtual = lerIdioma();
+function trad(pt, en) {
+  if (idiomaAtual === 'pt') return pt;
+  return traducoes[idiomaAtual]?.[en] ?? en;
+}
+
+document.documentElement.lang = ({ pt: 'pt-BR', zh: 'zh-Hans' })[idiomaAtual] || idiomaAtual;
+document.documentElement.dir = ['ar', 'ur'].includes(idiomaAtual) ? 'rtl' : 'ltr';
+if (idiomaAtual !== 'pt') {
+  for (const img of document.querySelectorAll('.ic-semente')) img.alt = trad('sementes', 'seeds');
   const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (textos.nextNode()) {
     const no = textos.currentNode;
     const chave = no.data.trim();
-    if (Object.hasOwn(textosMenu, chave)) no.data = no.data.replace(chave, textosMenu[chave]);
+    if (Object.hasOwn(textosMenu, chave)) no.data = no.data.replace(chave, trad(chave, textosMenu[chave]));
   }
   for (const el of document.querySelectorAll('[aria-label]')) {
     const chave = el.getAttribute('aria-label');
-    if (textosMenu[chave]) el.setAttribute('aria-label', textosMenu[chave]);
+    if (textosMenu[chave]) el.setAttribute('aria-label', trad(chave, textosMenu[chave]));
   }
 }
-document.getElementById('idioma').onclick = () => {
-  const idioma = ingles ? 'pt' : 'en';
+const seletorIdioma = document.getElementById('idioma');
+for (const [codigo, nome] of Object.entries(idiomas)) {
+  const opcao = new Option(nome, codigo);
+  opcao.lang = codigo;
+  seletorIdioma.add(opcao);
+}
+seletorIdioma.value = idiomaAtual;
+seletorIdioma.onchange = () => {
+  const idioma = seletorIdioma.value;
   const url = new URL(location.href);
   try {
     localStorage.setItem(chaveIdioma, idioma);
