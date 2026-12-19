@@ -3,7 +3,7 @@
 // as pragas largam sementes (XP + dinheiro) e entre as ondas há a loja.
 'use strict';
 
-const MUNDO = { w: 800, h: 800 };
+const MUNDO = { w: 1056, h: 594 };
 // ---------- roteiro das ondas ----------
 // dur: segundos · ritmo: segundos entre grupos (no começo da onda é 30% mais lento, no fim 25% mais rápido)
 // grupo: quantas pragas nascem juntas · mix: chance de cada praga
@@ -2108,7 +2108,7 @@ function montarEstruturas() {
     if (def.tipo !== 'mina') { // a Batata Enterrada não tem corpo: só as minas aparecem
       for (let t = 0; t < 30; t++) {
         const a = rand(0, Math.PI * 2), d = def.tipo === 'voador' ? 50 : rand(100, 300);
-        x = cx + Math.cos(a) * d; y = cy + Math.sin(a) * d;
+        x = cx + Math.cos(a) * d; y = clamp(cy + Math.sin(a) * d, 30, MUNDO.h - 30);
         if (!jogo.estruturas.some((o) => dist2(o, { x, y }) < 85 ** 2)) break;
       }
     }
