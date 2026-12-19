@@ -1986,6 +1986,10 @@ function alcanceGolpe(arma) {
   return Math.max(50, ARMAS[arma.id].alcance + jogo.atrib.alcance * 0.5 + 8 * (arma.nivel - 1));
 }
 
+function aoAlcanceDoGolpe(e, jogador, alcance) {
+  return e.vida > 0 && dist2(e, jogador) <= (alcance + e.raio) ** 2;
+}
+
 function atualizarArmas(dt) {
   const fatorVel = (1 + jogo.atrib.velAtaque / 100) * (noturnoAtivo() ? 2 : 1);
   jogo.armas.forEach((arma, i) => {
@@ -2011,7 +2015,11 @@ function atualizarArmas(dt) {
     if (def.tipo === 'golpe') {
       const j = jogo.jogador;
       const r = alcanceGolpe(arma);
-      const alvo = maisProximo(j.x, j.y, r + 25);
+      let alvo = null;
+      for (const e of jogo.inimigos) {
+        if (!aoAlcanceDoGolpe(e, j, r)) continue;
+        if (!alvo || dist2(e, j) < dist2(alvo, j)) alvo = e;
+      }
       if (!alvo) return;
       arma.angulo = Math.atan2(alvo.y - j.y, alvo.x - j.x);
       if (arma.recarga > 0) return;
@@ -2022,7 +2030,7 @@ function atualizarArmas(dt) {
       const fonte = { x: j.x, y: j.y, arma: arma.id, empurrao: arma.id === 'cipo' ? -650 : def.empurrao };
       let atingidos = 0;
       for (const e of jogo.inimigos) {
-        if (e.vida <= 0 || dist2(e, j) > (r + e.raio) ** 2) continue;
+        if (!aoAlcanceDoGolpe(e, j, r)) continue;
         let dif = Math.atan2(e.y - j.y, e.x - j.x) - arma.angulo;
         dif = Math.atan2(Math.sin(dif), Math.cos(dif)); // traz para −π..π
         if (Math.abs(dif) > def.arco / 2) continue;
