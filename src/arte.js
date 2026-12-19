@@ -41,7 +41,7 @@ const Arte = (() => {
       '...kkllllllkk...',
       '....kllkklllk...',
       '....kLllllGk....',
-      '....kL.lllGk....',
+      '....kLllllGk....',
       '....kLllllGk....',
       '...kkllk.kllk...',
       '...kkkk...kkk...',
@@ -545,101 +545,37 @@ const Arte = (() => {
   };
 
   // ---------- acessórios das classes do Brocolator ----------
-  // Cada classe tem a sua peça, num lugar diferente do corpo, para poderem ser combinadas.
-  // x, y: posição em relação ao canto do sprite do brócolis · atras: desenhada antes dele
+  // Coordenadas relativas ao brócolis. Pintamos roupas antes das marcas menores.
   const ACESSORIOS = {
-    enxertador: { x: -6, y: 4, linhas: SPR.arma_tesoura },
-    monocultor: { x: 14, y: 4, linhas: SPR.arma_nabo },
-    ramalhudo: { x: -6, y: -2, linhas: SPR.arma_cipo },
-    polinizador: { x: 14, y: 4, linhas: SPR.arma_orbital },
-    espantalho: { x: -6, y: 4, linhas: SPR.arma_coco },
-    corredor: { x: 14, y: -2, linhas: SPR.arma_luvas },
-    apicultor: { x: -6, y: 4, linhas: SPR.arma_colmeia },
-    composteiro: { x: 14, y: 4, linhas: SPR.arma_cogumelo },
-    estoqueiro: { x: -6, y: -2, linhas: SPR.arma_milho },
-    orvalhista: { x: 14, y: 4, linhas: SPR.arma_hortela },
-    cacto: { x: -6, y: 4, linhas: SPR.arma_espinhos },
-    mascate: { x: 14, y: -2, linhas: SPR.arma_trevo },
-    pararaios: { x: -6, y: 4, linhas: SPR.arma_limao },
-    noturno: { x: 14, y: 4, linhas: SPR.arma_vampiro },
-    inventor: { x: -4, y: 6, linhas: [ // chave de boca
-      '.k.k.',
-      'ksksk',
-      'ksssk',
-      '.ksk.',
-      '.ksk.',
-      '.ksk.',
-      '.ksk.',
-      '..k..',
+    ceifador: { x: 0, y: 0, linhas: [ // capuz
+      '...kkppppppkk...',
+      '..kpPqqPPPPppk..',
+      '.kpPqPPppPPPPpk.',
+      'kpPPPpkGGkpPPPpk',
+      'kPPpk......kpPpk',
+      'kppk........kppk',
+      'kpk...........pk',
+      'kp.............k',
+      '.kp..........pk.',
+      '..kppPPPPPPppk..',
+      '...kkppYYppkk...',
     ] },
-    semeador: { x: -6, y: -1, atras: true, linhas: [ // girassol
-      '..kkk..',
-      '.kyyyk.',
-      'kyyTyyk',
-      'kyTtTyk',
-      'kyyTyyk',
-      '.kyyyk.',
-      '..kGk..',
-      '..kGk..',
-      '.kGGk..',
-      'kGkGk..',
-      '.k.Gk..',
-      '..kGkk.',
-      '..kGGGk',
-      '..kGkk.',
-      '..kGk..',
-      '..kkk..',
+    guardiao: { x: 2, y: 10, linhas: [ // peitoral
+      'kkk......kkk',
+      'kwskkkkkkswk',
+      'kSswCCyyCssk',
+      '.kkSbbCCbkk.',
+      '...kSSSSk...',
     ] },
-    catador: { x: -1, y: 9, atras: true, linhas: [ // cesto nas costas
-      '.kyyk.',
-      'kkkkkk',
-      'kTtTtk',
-      'ktTtTk',
-      'kTtTtk',
-      '.kkkk.',
+    feirante: { x: 4, y: 10, linhas: [ // avental com bolso
+      '.b....b.',
+      '.CbbbbC.',
+      'kbCwwCbk',
+      'kbbCCbbk',
+      'kBBBBBBk',
     ] },
-    pimenteiro: { x: 2, y: 9, linhas: [ // lenço vermelho
-      '.krrrrrrrrk',
-      'kror.......',
-      'krk........',
-      '.k.........',
-    ] },
-    artilheiro: { x: 1, y: 6, linhas: [ // óculos de proteção
-      '..kkkkkSkkkkk.',
-      'SSkcCwkSkcCwkS',
-      '..kkkkk.kkkkk.',
-    ] },
-    capinador: { x: 2, y: 14, linhas: [ // galochas
-      '..kCCk.kCCk.',
-      '.kbCbk.kbCbk',
-      '.kkkkk.kkkkk',
-    ] },
-    feirante: { x: 4, y: 10, linhas: [ // avental
-      '.r....r.',
-      'kwwwwwsk',
-      'kwrrrrsk',
-      'kswwwssk',
-    ] },
-    guardiao: { x: 9, y: 9, linhas: [ // escudo
-      'kkkkkk',
-      'kswssk',
-      'ksbbSk',
-      'ksbbSk',
-      'ksssSk',
-      '.ksSk.',
-      '..kk..',
-    ] },
-    ceifador: { x: 16, y: -3, linhas: [ // foice
-      '.kkkkk.',
-      'kwssssk',
-      'ktkkksk',
-      'ktk.ksk',
-      'ktk..k.',
-      'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....',
-      'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....', 'ktk....',
-      '.k.....',
-    ] },
-    jardineiro: { x: -1, y: -3, linhas: [ // chapéu de palha
+    apicultor: { x: 5, y: 11, linhas: ['yyyyyY', 'kkkkkk', 'yyyyyY'] },
+    jardineiro: { x: -1, y: -3, linhas: [
       '......kkkkkk......',
       '.....kyyyyyyk.....',
       '.....krrrrrrk.....',
@@ -647,6 +583,67 @@ const Arte = (() => {
       'kyyTyyyyTyyyyTyyyk',
       '.kkkkkkkkkkkkkkkk.',
     ] },
+    corredor: { x: 1, y: 3, linhas: ['krrrrrrrrrrrrk', 'kYyyyyyyyyyyYk', 'koorrrrrrrrook'] },
+    espantalho: { x: 1, y: 3, linhas: [ // remendo de juta e costura
+      '..kTk.........',
+      '.kTyTk........',
+      '..kTk.........',
+      '...k..........',
+      '..............',
+      '..............',
+      '....t.t.t.t...',
+      '....kkkkkkk...',
+    ] },
+    artilheiro: { x: 3, y: 5, linhas: [ // óculos
+      '.kkkk..kkkk.',
+      'kC..CkkC..Ck',
+      'kc..bCCc..bk',
+      'kC..bk.b..bk',
+      '.kkkk..kkkk.',
+    ] },
+    estoqueiro: { x: 3, y: 10, linhas: [ // alças e cinto de bolsas
+      '..T....T..',
+      '..t....t..',
+      'kkkkkkkkkk',
+      'kTyTyytTTk',
+      'kttkkkkttk',
+    ] },
+    catador: { x: 3, y: 9, linhas: [ // tiracolo
+      '........T',
+      '.......T.',
+      '.....TT..',
+      '.kkkk....',
+      'kTyYTk...',
+      'kttttk...',
+    ] },
+    pimenteiro: { x: 3, y: 10, linhas: ['krrrrrrrok', 'kYoorrrook', '.rrk......', '.ok.......'] },
+    capinador: { x: 2, y: 13, linhas: ['..YYY..YYY..', '.kTyY..YyTk.', '.kttk..kttk.'] },
+    noturno: { x: 1, y: 5, linhas: [ // têmporas e presas
+      'pP...........Pp',
+      'pPq..........qp',
+      '.p...........p.',
+      '..p.........p..',
+      '...............',
+      '.....w...w.....',
+      '.....s...s.....',
+    ] },
+    ramalhudo: { x: 0, y: -2, linhas: [ // brotos laterais
+      '.kk..........kk.',
+      'klGk........kGlk',
+      'kGlGk......kGlGk',
+      '.kgGlk....klGgk.',
+      '..kkgG....Ggkk..',
+    ] },
+    monocultor: { x: 6, y: -3, linhas: ['.kk.', 'klGk', 'kLGk', 'kGlk', '.gg.', '.lG.', '.lG.', '.lG.'] },
+    composteiro: { x: 8, y: -1, linhas: ['..kkk..', '.knoork', 'krwwrrk', 'krrrrwk', '.koook.'] },
+    enxertador: { x: 2, y: 1, linhas: ['..lgg.', '.glGGg', 'gGlgg.', '.gTt..', '..yT..', '...y..'] },
+    mascate: { x: 1, y: 6, linhas: ['yk.', 'Yk.', 'kyk', 'kYk', '.k.'] },
+    inventor: { x: 2, y: 1, linhas: ['.kkk..kkk.', 'kTcckkTcck', 'kTCbTTTCbk', '.kkk..kkk.'] },
+    semeador: { x: 1, y: 0, linhas: ['..yy..', '.yYyy.', 'yYttYy', 'yyttYy', '.yYYy.', '..yy..'] },
+    cacto: { x: 0, y: -1, linhas: ['....k......k....', '...kyk....kyk...', '.k..Y......Y..k.', '.ky..........yk.', '..Y....y.....Y..', 'k......Y.......k', 'ky............yk'] },
+    pararaios: { x: 6, y: 0, linhas: ['...kyk', '..kyY.', '.kyY..', 'kyyyyY', '...yY.', '..yY..', '.yY...'] },
+    orvalhista: { x: 2, y: 1, linhas: ['...c......c.', '..wcC....wcC', '...C......C.', '.c.....c....', 'wcC...wcC...', '.C.....C....'] },
+    polinizador: { x: 2, y: 0, linhas: ['..n......w..', '.nyn....wyw.', '..n...n..w..', '.....nyn....', '......n.....'] },
   };
   // tela do herói: maior que o brócolis, com ele no centro, para caber o que passa da silhueta
   const HEROI = { w: 32, h: 28, ox: 8, oy: 6 };
@@ -712,13 +709,12 @@ const Arte = (() => {
     c.width = HEROI.w; c.height = HEROI.h;
     const x = c.getContext('2d');
     // no quadro 1 o corpo desce 1 pixel, e os acessórios descem junto
-    const camada = (atras) => ids.filter((id) => !!ACESSORIOS[id].atras === atras).forEach((id) => {
-      const a = ACESSORIOS[id];
-      pintar(x, a.linhas, HEROI.ox + a.x, HEROI.oy + a.y + quadro);
-    });
-    camada(true);
     pintar(x, SPR['brocolis_' + quadro], HEROI.ox, HEROI.oy);
-    camada(false);
+    for (const id of ids) {
+      const a = ACESSORIOS[id];
+      const deslocamento = id === 'capinador' ? 0 : quadro; // os pés continuam no chão
+      pintar(x, a.linhas, HEROI.ox + a.x, HEROI.oy + a.y + deslocamento);
+    }
     herois.set(chave, c);
     return c;
   }
