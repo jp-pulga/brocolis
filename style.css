@@ -418,3 +418,13 @@ body.toque.na-onda .hud-botoes { display: flex; }
 @media (max-width: 370px) {
   #opcoes-classe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+#idioma {
+  background: #333c57;
+  color: white;
+  border: 3px solid var(--contorno);
+  padding: 6px;
+  font: bold 14px sans-serif;
+  cursor: pointer;
+}
+:root:dir(rtl) canvas { direction: ltr; }
