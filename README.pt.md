@@ -18,6 +18,21 @@ O idioma padrão é inglês. Escolha um dos dez idiomas no menu inicial. A prefe
 - No fim de cada onda, tudo o que ficou no chão (sementes e tomatinhos) voa até o Brocolator.
 - Entre as ondas: escolha uma melhoria por nível ganho e compre armas e itens na **Feira da Horta**.
 
+## Expedição
+
+Depois de escolher o herói, o Perigo e o local, clique em **Expedição**. **Jogar** continua iniciando a campanha de ondas. Os dois modos compartilham classes, conquistas, recordes e desbloqueios de Perigo.
+
+- Desça cinco andares de 10 m. O local escolhido é o primeiro. Os outros quatro são sorteados sem repetição.
+- Caminhe até uma passagem aberta com WASD, setas ou o manche. Também dá para clicar ou tocar na passagem. O minimapa mostra apenas as salas visitadas e destaca em verde a sala atual.
+- A velocidade base é 288 na Expedição e 230 na campanha de ondas. Os modificadores da classe e dos itens continuam valendo.
+- Cada sala de combate começa com um grupo definido de pragas, sem cronômetro ou reforços. A quantidade varia com a profundidade e o Perigo. Elimine todas as pragas para abrir as portas. Limpe os dois ramos a partir da Entrada para liberar o chefe.
+- Na Feira, aproxime-se de **Tico** e pressione **E** ou clique/toque nele para caminhar até a banca e negociar. Use **Voltar à sala** para continuar explorando. Você também pode atravessar a sala sem negociar.
+- As sementes e a Colheita rendem dinheiro, sem XP ou subida de nível. Os efeitos de coleta das classes continuam ativos. O dano da rajada do Corredor cresce com a profundidade.
+- Cada andar sorteia onde ficam a Feira e a sala de Tesouro. Pegue o item gratuito no centro da sala de Tesouro. Ele é incomum nos dois primeiros andares e raro nos outros três. Revisitar a sala não repõe o item.
+- A Feira renova as ofertas após cada combate, respeitando os bloqueios. Armas ainda podem ser combinadas e os bônus de conjunto continuam valendo.
+- Ao limpar a sala do chefe, você recebe automaticamente um item lendário por chefe derrotado, sem penalidades.
+- Derrote o chefe e entre no alçapão central para descer. Armas, itens e sementes seguem para o próximo andar. Aos 50 m, elimine a Rainha (duas no Perigo 5) e as pragas que a acompanham para vencer. O modo infinito é exclusivo da campanha de ondas.
+
 ## Ondas
 
 A campanha tem 15 ondas. Cada espécie ganha vida e dano por onda conforme a tabela `PRAGAS` em `src/jogo.js`. A Feira mostra a próxima onda. O jogo sorteia os encontros no início da partida e mantém o resultado ao trocar ofertas.

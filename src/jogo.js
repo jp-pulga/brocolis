@@ -3,7 +3,8 @@
 // as pragas largam sementes (XP + dinheiro) e entre as ondas há a loja.
 'use strict';
 
-const MUNDO = { w: 1056, h: 594 };
+const ARENA = { w: 1056, h: 594 };
+let MUNDO = ARENA;
 // ---------- roteiro das ondas ----------
 // dur: segundos · ritmo: segundos entre grupos (no começo da onda é 30% mais lento, no fim 25% mais rápido)
 // grupo: quantas pragas nascem juntas · mix: chance de cada praga
@@ -550,7 +551,7 @@ function atualizarPoderes(dt, movendo) {
   else if (jogo.parado >= 0.3) jogo.corrida = 0;
   if (movendo && classe('corredor') && jogo.corrida >= 5) {
     jogo.corrida = 0;
-    rajada(jogo.jogador, 16, 8 + jogo.nivel);
+    rajada(jogo.jogador, 16, 8 + (jogo.expedicao?.andar ?? jogo.nivel));
     Debug.evento(trad('rajada do Corredor', 'Runner burst'));
   }
   jogo.raios = jogo.raios.filter(r => (r.vida -= dt) > 0);
@@ -694,6 +695,7 @@ let jogo;
 const teclas = new Set();
 
 function novoJogo() {
+  MUNDO = ARENA;
   const opcoes = Arte.cenarios.filter(id => id !== save.ultimoCenario);
   const cenario = localEscolhido || opcoes[Math.floor(Math.random() * opcoes.length)];
   save.ultimoCenario = cenario;
@@ -750,6 +752,7 @@ function novoJogo() {
     custoRerolarNivel: 1,
     tremor: 0,
   };
+  redimensionar();
   // O ímã é uma variante inicial da Ervilha, compatível com a mesma fusão.
   if (classe('catador')) jogo.armas[0].ima = true;
   if (classe('ramalhudo')) jogo.armas.push(novaArma(armaInicial()));
@@ -807,6 +810,7 @@ const RAIO_MANCHE = 56, FOLGA_MANCHE = 8;
 const manche = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
 function soltarManche(e) { if (!e || e.pointerId === manche.id) manche.id = null; }
 canvas.addEventListener('pointerdown', (e) => {
+  if (manche.id === null && apontarPassagem(e)) { e.preventDefault(); return; }
   if (e.pointerType === 'mouse' || manche.id !== null || !jogo || jogo.estado !== 'jogando') return;
   manche.id = e.pointerId;
   manche.x0 = manche.x = e.clientX; manche.y0 = manche.y = e.clientY;
@@ -903,8 +907,13 @@ $('btn-jogar').onclick = () => {
 };
 $('voltar-herois').onclick = () => { mostrar('tela-inicio'); $('btn-jogar').focus(); };
 $('iniciar').onclick = comecar;
-$('btn-reiniciar').onclick = comecar;
-$('btn-classes').onclick = () => { jogo = null; desenharClasses(); mostrar('tela-inicio'); };
+$('exp-iniciar').textContent = trad('Expedição', 'Expedition');
+$('exp-info').textContent = trad('Jogar · 15 ondas  /  Expedição · 5 andares a partir deste local', 'Play · 15 waves  /  Expedition · 5 floors starting here');
+$('exp-iniciar').onclick = iniciarExpedicao;
+$('exp-voltar').textContent = trad('Voltar à sala', 'Back to room');
+$('exp-voltar').onclick = explorarSala;
+$('btn-reiniciar').onclick = () => jogo.expedicao ? iniciarExpedicao() : comecar;
+$('btn-classes').onclick = () => { jogo = null; MUNDO = ARENA; chaoImg = null; redimensionar(); desenharClasses(); mostrar('tela-inicio'); };
 $('btn-continuar').onclick = continuar;
 $('btn-proxima').onclick = proximaOnda;
 $('btn-infinito').onclick = () => { jogo.infinito = true; entreOndas(); };
@@ -994,6 +1003,12 @@ function fimDaOnda() {
   jogo.colheitaRecebida = colheita;
   gravarSave(); // o total de pragas eliminadas
 
+  if (jogo.expedicao) {
+    const exp = jogo.expedicao;
+    exp.limpas.add(exp.pos);
+    exp.feira = true;
+    if (exp.pos === 'chefe') premiarChefe(exp);
+  }
   if (jogo.onda === ONDA_FINAL && !jogo.infinito) return fim(true);
   entreOndas();
 }
@@ -1007,7 +1022,7 @@ function entreOndas() {
     notas.push('Elite: ' + item.nome + ' IV');
     jogo.premioElite = null;
   }
-  if (jogo.colheitaRecebida) notas.push(trad('Colheita: +', 'Harvest: +') + jogo.colheitaRecebida + trad(' sementes e XP', ' seeds and XP'));
+  if (jogo.colheitaRecebida) notas.push(trad('Colheita: +', 'Harvest: +') + jogo.colheitaRecebida + (jogo.expedicao ? trad(' sementes', ' seeds') : trad(' sementes e XP', ' seeds and XP')));
   if (tem('composteira')) {
     const juros = Math.min(15, Math.floor(jogo.sementes * 0.1));
     if (juros > 0) { somarSementes(juros); notas.push(`${trad('Composteira: +', 'Compost Bin: +')}${juros}${trad(' sementes', ' seeds')}`); }
@@ -1016,7 +1031,7 @@ function entreOndas() {
   if (tem('minhocario')) aplicarEfeito({ dano: 3 });
   jogo.jogador.vida = jogo.atrib.vidaMax;
   jogo.custoRerolarNivel = 1 + Math.ceil(jogo.onda / 3);
-  if (jogo.niveisPendentes > 0) abrirNivel(); else abrirLoja();
+  avancarIntervalo();
 }
 
 function gerarOpcoesNivel() {
@@ -1024,6 +1039,12 @@ function gerarOpcoesNivel() {
     const r = sortearRaridade();
     return { icone: op.icone, r, efeito: escalarEfeito(op.efeito, MULT_NIVEL[r]) };
   });
+}
+
+function avancarIntervalo() {
+  if (jogo.expedicao) explorarSala();
+  else if (jogo.niveisPendentes > 0) abrirNivel();
+  else abrirLoja();
 }
 
 function abrirNivel() {
@@ -1049,7 +1070,7 @@ function desenharNivel() {
       Som.tocar('clique');
       aplicarEfeito(op.efeito);
       jogo.niveisPendentes--;
-      if (jogo.niveisPendentes > 0) abrirNivel(); else abrirLoja();
+      avancarIntervalo();
     };
     box.appendChild(c);
   }
@@ -1102,6 +1123,8 @@ function gerarLoja() {
 
 function abrirLoja() {
   jogo.estado = 'loja';
+  $('btn-proxima').classList.toggle('oculta', !!jogo.expedicao);
+  $('exp-voltar').classList.toggle('oculta', !jogo.expedicao);
   Som.abafar(true);
   jogo.custoRerolar = 1 + Math.ceil(jogo.onda / 2);
   jogo.desconto = classe('feirante');
@@ -1464,9 +1487,13 @@ $('aba-conjuntos').onclick = () => { abaLoja = 'conjuntos'; desenharAbaLoja(); }
 
 function desenharLoja() {
   fecharBalao();
+  $('loja-vencida').parentElement.hidden = !!jogo.expedicao;
+  $('titulo-tico').hidden = !jogo.expedicao;
+  $('titulo-tico').textContent = trad('Tico · Mercador da Horta', 'Tico · Garden Merchant');
   $('loja-vencida').textContent = jogo.onda;
   document.querySelectorAll('.loja-onda').forEach((el) => { el.textContent = jogo.onda + 1; });
-  $('loja-previa').textContent = previaOnda(jogo.onda + 1);
+  $('loja-previa').parentElement.hidden = !!jogo.expedicao;
+  $('loja-previa').textContent = jogo.expedicao ? '' : previaOnda(jogo.onda + 1);
   $('loja-nota').textContent = jogo.notaLoja;
   $('loja-sementes').textContent = jogo.sementes;
   $('custo-rerolar').textContent = jogo.trocaGratis ? trad('grátis', 'free') : jogo.custoRerolar;
@@ -1616,7 +1643,7 @@ function previaOnda(n) {
 }
 
 function proximaOnda() {
-  jogo.onda++;
+  jogo.onda = jogo.expedicao ? jogo.expedicao.combates : jogo.onda + 1;
   jogo.parado = jogo.corrida = jogo.defesa = 0;
   if (classe('monocultor') && [4, 8, 12].includes(jogo.onda)) jogo.armas[0].nivel++;
   jogo.tempoOnda = 0;
@@ -1631,9 +1658,12 @@ function proximaOnda() {
   if (jogo.onda >= 8 && classe('inventor')) conquistar('engenho8');
   if (jogo.onda >= 10) conquistar('onda10');
   if (jogo.infinito && jogo.onda >= 20) conquistar('infinito20');
-  anunciarOnda();
-  jogo.jogador.x = MUNDO.w / 2;
-  jogo.jogador.y = MUNDO.h / 2;
+  if (jogo.expedicao) povoarSala();
+  else {
+    anunciarOnda();
+    jogo.jogador.x = MUNDO.w / 2;
+    jogo.jogador.y = MUNDO.h / 2;
+  }
   montarEstruturas();
   Som.proximaFaixa(); // cada onda com uma música
   continuar();
@@ -1676,12 +1706,16 @@ function fim(vitoria) {
   let txt = vitoria
     ? `${trad('Você derrotou a Lagarta-Rainha! Nível ', 'You defeated the Caterpillar Queen! Level ')}${jogo.nivel}, ${jogo.armas.length}${jogo.armas.length === 1 ? trad(' arma.', ' weapon.') : trad(' armas.', ' weapons.')}`
     : `${trad('Você chegou à onda ', 'You reached wave ')}${jogo.onda}${jogo.infinito ? trad(' do modo infinito', ' in endless mode') : ''}${trad(' no nível ', ' at level ')}${jogo.nivel}.`;
+  if (jogo.expedicao) {
+    txt = trad('Expedição', 'Expedition') + ' · ' + jogo.expedicao.andar * 10 + ' m.';
+    if (vitoria) txt += trad(' Recompensa: ', ' Reward: ') + jogo.expedicao.mensagem + '.';
+  }
   if (jogo.perigo) txt += `${trad(' Perigo ', ' Danger ')}${jogo.perigo}.`;
   if (jogo.classes.length) txt += trad(' Classe: ', ' Class: ') + jogo.classes.map((id) => CLASSES[id].nome).join(' + ') + '.';
   txt += ` ${jogo.abates}${jogo.abates === 1 ? trad(' praga eliminada.', ' pest defeated.') : trad(' pragas eliminadas.', ' pests defeated.')}`;
   $('fim-texto').textContent = txt;
   $('fim-novidade').textContent = novidade;
-  $('btn-infinito').classList.toggle('oculta', !vitoria);
+  $('btn-infinito').classList.toggle('oculta', !vitoria || !!jogo.expedicao);
   mostrar('tela-fim');
 }
 
@@ -1703,6 +1737,7 @@ function ganharSementes(n) {
   ganharXP(n);
 }
 function ganharXP(n) {
+  if (jogo.expedicao) return;
   jogo.xp += n;
   while (jogo.xp >= xpParaNivel(jogo.nivel)) {
     jogo.xp -= xpParaNivel(jogo.nivel);
@@ -1769,14 +1804,19 @@ function agendarPraga(id, x, y, limite = ondaInfo(jogo.onda).max) {
   const forte = PRAGAS[id].chefe || PRAGAS[id].elite;
   if (!forte && jogo.inimigos.length + jogo.avisos.length >= Math.min(MAX_PRAGAS, limite)) return;
   if (x === undefined) ({ x, y } = pontoLonge());
-  x = clamp(x, 30, MUNDO.w - 30); y = clamp(y, 30, MUNDO.h - 30);
+  const borda = jogo.expedicao ? 66 + PRAGAS[id].raio : 30;
+  x = clamp(x, borda, MUNDO.w - borda); y = clamp(y, borda, MUNDO.h - borda);
   jogo.avisos.push({ id, x, y, t: 0.9 });
 }
 
 function criarPraga(id, x, y) {
   const p = PRAGAS[id];
   const pg = perigo();
-  const { vida, dano } = atributosPraga(p, jogo.onda, pg);
+  let { vida, dano } = atributosPraga(p, jogo.onda, pg);
+  if (jogo.expedicao && p.elite && jogo.onda <= 6) {
+    vida *= jogo.onda / 9;
+    dano *= 0.7;
+  }
   jogo.inimigos.push({
     id, x, y, vida, vidaMax: vida, raio: p.raio, vel: p.vel * rand(0.9, 1.1),
     dano, flash: 0, t: rand(0, 10), timerTiro: rand(1, 2.5),
@@ -1858,7 +1898,7 @@ function atualizarSpawn(dt) {
   }
 }
 
-function velocidadeJogador() { return 230 * (1 + jogo.atrib.velocidade / 100); }
+function velocidadeJogador() { return (jogo.expedicao ? 288 : 230) * (1 + jogo.atrib.velocidade / 100); }
 
 function machucarJogador(dano) {
   const j = jogo.jogador;
@@ -1940,18 +1980,19 @@ function praganMorre(e) {
   if (p.elite || p.chefe) Debug.evento(`${p.nome}${trad(' derrotada', ' defeated')}`);
   save.pragas++; // gravado no fim da onda
   if (save.pragas >= 500) conquistar('pragas500');
-  if (p.elite) {
+  if (p.elite && !(jogo.expedicao && jogo.onda < 7)) {
     conquistar('elite');
-    // O prêmio é automático, então exclui itens com penalidades.
-    jogo.premioElite = escolher(ITENS.filter(i => !i.unico && liberado('item', i.id)
-      && Object.values(i.efeito || {}).every(v => v >= 0)));
+    // A sala de chefe já entrega sua recompensa ao ser concluída.
+    if (jogo.expedicao?.pos !== 'chefe') jogo.premioElite = sortearPremio();
   }
-  if (e.id === 'casulo') {
+  if (!jogo.expedicao && e.id === 'casulo') {
     for (const dx of [-32, 32]) agendarPraga('pulgao', e.x + dx, e.y, MAX_PRAGAS);
   }
   const tomates = tem('tomateiro') ? 2 : 1; // Pé de Tomate: cura em dobro
   if (p.elite) jogo.gotas.push({ x: e.x, y: e.y, cura: 5 * tomates, puxando: false }); // elite sempre larga um tomate
+  // Grupos finitos precisam sustentar a Feira e os níveis sem reforços contínuos.
   let qtd = p.sementes;
+  if (jogo.expedicao && !p.elite && !p.chefe) qtd += 2 + jogo.expedicao.andar;
   if (Math.random() * 100 < jogo.atrib.sorte) qtd++;
   for (let i = 0; i < qtd; i++) {
     jogo.gotas.push({ x: e.x + rand(-10, 10), y: e.y + rand(-10, 10), valor: 1, puxando: false });
@@ -1960,7 +2001,7 @@ function praganMorre(e) {
   const chanceTomate = (0.02 + jogo.atrib.sorte / 2000) * (tem('tomateiro') ? 3 : 1);
   if (Math.random() < chanceTomate) jogo.gotas.push({ x: e.x, y: e.y, cura: 3 * tomates, puxando: false });
   // matar a rainha (todas, se vier mais de uma) encerra a onda
-  if (p.chefe && !jogo.inimigos.some((o) => o !== e && o.vida > 0 && PRAGAS[o.id].chefe)) jogo.tempoOnda = Math.max(jogo.tempoOnda, jogo.duracaoOnda);
+  if (!jogo.expedicao && p.chefe && !jogo.inimigos.some((o) => o !== e && o.vida > 0 && PRAGAS[o.id].chefe)) jogo.tempoOnda = Math.max(jogo.tempoOnda, jogo.duracaoOnda);
 }
 
 function maisProximo(x, y, alcance, ignorar) {
@@ -2107,7 +2148,9 @@ function montarEstruturas() {
     if (def.tipo !== 'mina') { // a Batata Enterrada não tem corpo: só as minas aparecem
       for (let t = 0; t < 30; t++) {
         const a = rand(0, Math.PI * 2), d = def.tipo === 'voador' ? 50 : rand(100, 300);
-        x = cx + Math.cos(a) * d; y = clamp(cy + Math.sin(a) * d, 30, MUNDO.h - 30);
+        const margem = jogo.expedicao ? 90 : 30;
+        x = clamp(cx + Math.cos(a) * d, margem, MUNDO.w - margem);
+        y = clamp(cy + Math.sin(a) * d, margem, MUNDO.h - margem);
         if (!jogo.estruturas.some((o) => dist2(o, { x, y }) < 85 ** 2)) break;
       }
     }
@@ -2258,13 +2301,18 @@ function atualizarSalto(e, dt) {
 
 function atualizar(dt) {
   const j = jogo.jogador;
+  if (jogo.expedicao) {
+    jogo.expedicao.transicao = Math.max(0, jogo.expedicao.transicao - dt);
+    if (jogo.expedicao.livre) return atualizarExploracao(dt);
+  }
   jogo.tempoOnda += dt;
 
   // movimento do jogador
   const { dx, dy } = direcaoEntrada();
   const xAnterior = j.x, yAnterior = j.y;
-  j.x = clamp(j.x + dx * velocidadeJogador() * dt, 20, MUNDO.w - 20);
-  j.y = clamp(j.y + dy * velocidadeJogador() * dt, 20, MUNDO.h - 20);
+  const margem = jogo.expedicao ? 90 : 20;
+  j.x = clamp(j.x + dx * velocidadeJogador() * dt, margem, MUNDO.w - margem);
+  j.y = clamp(j.y + dy * velocidadeJogador() * dt, margem, MUNDO.h - margem);
   if (dx) j.olhar = Math.sign(dx);
   j.passo += (dx || dy) ? dt * 12 : 0;
   j.invuln = Math.max(0, j.invuln - dt);
@@ -2278,7 +2326,7 @@ function atualizar(dt) {
     while (jogo.timerRegen >= 1) { jogo.timerRegen--; curar(1); }
   }
 
-  atualizarSpawn(dt);
+  if (!jogo.expedicao) atualizarSpawn(dt);
   if (jogo.anuncio && (jogo.anuncio.t -= dt) <= 0) jogo.anuncio = null;
 
   // avisos viram pragas
@@ -2340,18 +2388,18 @@ function atualizar(dt) {
           const x = clamp(e.x + (k - 1) * 100, 40, MUNDO.w - 40);
           const y = clamp(e.y + rand(-70, 70), 40, MUNDO.h - 40);
           if (e.fase2) jogo.pocas.push({ x, y, raio: 38, tempo: 5, dano: e.dano * 0.4 });
-          else agendarPraga('lesma', x, y);
+          else if (!jogo.expedicao) agendarPraga('lesma', x, y);
         }
       }
     }
     if (p.chefe) {
       // se o tempo acabar com ela viva, a rainha fica furiosa
-      const furiosa = jogo.tempoOnda >= jogo.duracaoOnda;
+      const furiosa = !jogo.expedicao && jogo.tempoOnda >= jogo.duracaoOnda;
       if (furiosa) { vx *= 2; vy *= 2; }
       e.timerTiro -= dt * (furiosa ? 2 : 1);
       if (e.timerTiro <= 0) {
         e.timerTiro = 2.2;
-        for (let k = 0; k < 3; k++) agendarPraga('pulgao', e.x + rand(-60, 60), e.y + rand(-60, 60));
+        if (!jogo.expedicao) for (let k = 0; k < 3; k++) agendarPraga('pulgao', e.x + rand(-60, 60), e.y + rand(-60, 60));
         for (let k = 0; k < 10; k++) {
           const a = (k / 10) * Math.PI * 2 + e.t;
           jogo.tirosInimigos.push({ x: e.x, y: e.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, raio: 7, dano: e.dano * 0.6, vida: 4 });
@@ -2364,8 +2412,9 @@ function atualizar(dt) {
     e.x += (vx + e.empurrao.x) * dt;
     e.y += (vy + e.empurrao.y) * dt;
     e.empurrao.x *= 0.85; e.empurrao.y *= 0.85;
-    e.x = clamp(e.x, e.raio, MUNDO.w - e.raio);
-    e.y = clamp(e.y, e.raio, MUNDO.h - e.raio);
+    const borda = e.raio + (jogo.expedicao ? 66 : 0);
+    e.x = clamp(e.x, borda, MUNDO.w - borda);
+    e.y = clamp(e.y, borda, MUNDO.h - borda);
 
     e.espinho = Math.max(0, e.espinho - dt);
     if (d < e.raio + 18) {
@@ -2458,7 +2507,10 @@ function atualizar(dt) {
   for (const g of jogo.golpes) g.vida -= dt;
   jogo.golpes = jogo.golpes.filter((g) => g.vida > 0);
 
-  if (jogo.estado === 'jogando' && jogo.tempoOnda >= jogo.duracaoOnda) {
+  if (jogo.estado !== 'jogando') return;
+  if (jogo.expedicao) {
+    if (!jogo.inimigos.length && !jogo.avisos.length) iniciarColeta();
+  } else if (jogo.tempoOnda >= jogo.duracaoOnda) {
     // onda de Rainha só termina quando ela morrer
     const rainhaViva = jogo.inimigos.some((e) => PRAGAS[e.id].chefe) || jogo.avisos.some((a) => PRAGAS[a.id].chefe);
     if (!rainhaViva) iniciarColeta();
@@ -2505,7 +2557,7 @@ function atualizarColeta(dt) {
   for (const p of jogo.particulas) { p.vida -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; }
   jogo.particulas = jogo.particulas.filter((p) => p.vida > 0);
   // termina quando o chão estiver limpo (com uma pausa curta para ver o placar)
-  if ((jogo.gotas.length === 0 && jogo.tempoColeta > 1.0) || jogo.tempoColeta > 4) { jogo.combo = 0; fimDaOnda(); }
+  if ((jogo.gotas.length === 0 && jogo.tempoColeta > (jogo.expedicao ? 0 : 1.0)) || jogo.tempoColeta > 4) { jogo.combo = 0; fimDaOnda(); }
 }
 
 // ---------- desenho (pixel art) ----------
@@ -2526,6 +2578,7 @@ function redimensionar() {
   K = Math.max(1, Math.round(Math.min(canvas.width / (vw / ART), canvas.height / (vh / ART))));
   // Aproxima a câmera no celular mantendo os pixels inteiros.
   if (Math.min(innerWidth, innerHeight) <= 640) K += Math.max(1, Math.round(K * 0.25));
+  if (jogo?.expedicao) K = Math.min(canvas.width * ART / MUNDO.w, canvas.height * ART / (MUNDO.h + (jogo.expedicao.retrato ? 156 : 0)));
   baixa.width = Math.ceil(canvas.width / K);
   baixa.height = Math.ceil(canvas.height / K);
 }
@@ -2597,6 +2650,7 @@ function desenhar() {
   bctx.fillStyle = '#1a1c2c';
   bctx.fillRect(0, 0, baixa.width, baixa.height);
   bctx.drawImage(chaoImg, bx(0), by(0));
+  if (jogo?.expedicao) desenharPassagens(jogo.expedicao);
 
   if (jogo) {
     const j = jogo.jogador;
@@ -2732,7 +2786,12 @@ function desenhar() {
     ctx.fillStyle = n.cor; ctx.fillText(n.t, sx, sy);
   }
 
+  if (jogo.expedicao?.transicao > 0) {
+    ctx.fillStyle = 'rgba(26,28,44,' + jogo.expedicao.transicao * 3 + ')';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   desenharHUD();
+  if (jogo.expedicao?.queda) desenharDescida(jogo.expedicao.queda);
   Debug.desenharMundo();
 }
 
@@ -2766,8 +2825,10 @@ function desenharHUD() {
   const lb = Math.min(80, Math.round(W * 0.28 / u)) * u;
   barraPixel(m, m, lb, 9 * u, j.vida / jogo.atrib.vidaMax, '#b13e53', '#e43b44',
     `${Math.ceil(Math.max(0, j.vida))}/${Math.round(jogo.atrib.vidaMax)}`);
-  barraPixel(m, m + 13 * u, lb, 5 * u, jogo.xp / xpParaNivel(jogo.nivel), '#257179', '#38b764');
-  textoPixel(`${trad('NV ', 'LV ')}${jogo.nivel}`, m + lb + 4 * u, m + 15 * u, 3 * u, '#a7f070');
+  if (!jogo.expedicao) {
+    barraPixel(m, m + 13 * u, lb, 5 * u, jogo.xp / xpParaNivel(jogo.nivel), '#257179', '#38b764');
+    textoPixel(`${trad('NV ', 'LV ')}${jogo.nivel}`, m + lb + 4 * u, m + 15 * u, 3 * u, '#a7f070');
+  }
 
   // sementes
   const sem = Arte.feito('semente');
@@ -2777,17 +2838,33 @@ function desenharHUD() {
 
   // onda e cronômetro
   const final = jogo.onda === ONDA_FINAL;
-  textoPixel(final ? trad('ONDA FINAL', 'FINAL WAVE') : `${trad('ONDA ', 'WAVE ')}${jogo.onda}`, W / 2, m + 4 * u, 4 * u, ondaDeRainha() ? '#ef7d57' : '#ffcd75', 'center');
+  const exp = jogo.expedicao;
+  let titulo = final ? trad('ONDA FINAL', 'FINAL WAVE') : trad('ONDA ', 'WAVE ') + jogo.onda;
+  if (exp) {
+    const sala = { entrada: trad('Entrada','Entry'), ninho: trad('Ninho','Nest'), guarda: trad('Guarda','Guard'),
+      chefe: trad('Chefe','Boss'), feira: trad('Feira','Shop'), tesouro: trad('Tesouro','Treasure') };
+    titulo = exp.andar * 10 + ' m - ' + sala[exp.pos].toUpperCase();
+    desenharMinimapa(exp);
+  }
+  const meio = exp?.portas[exp.pos].N && !exp.retrato ? W * 0.68 : W / 2;
+  textoPixel(titulo, meio, m + 4 * u, 4 * u, !exp?.livre && ondaDeRainha() ? '#ef7d57' : '#ffcd75', 'center');
   if (jogo.perigo || jogo.infinito) {
     const modo = [jogo.perigo ? `${trad('PERIGO ', 'DANGER ')}${jogo.perigo}` : '', jogo.infinito ? trad('INFINITO', 'ENDLESS') : ''].filter(Boolean).join(' - ');
-    textoPixel(modo, W - m, m + 3 * u, 2.5 * u, '#ef7d57', 'right');
+    textoPixel(modo, W - m, exp && toque ? canvas.height - m - 3 * u : m + 3 * u, 2.5 * u, '#ef7d57', 'right');
+  }
+  if (exp?.livre) {
+    if (exp.mensagem) {
+      const tam = Math.min(5 * u, W * 0.9 / exp.mensagem.length);
+      textoPixel(exp.mensagem, W / 2, canvas.height * 0.34, tam, '#a7f070', 'center');
+    }
+    return;
   }
   const resto = Math.max(0, Math.ceil(jogo.duracaoOnda - jogo.tempoOnda));
   const rainhas = jogo.inimigos.filter((e) => PRAGAS[e.id].chefe);
   const rainha = rainhas[0];
   const grandao = rainha || jogo.inimigos.find((e) => PRAGAS[e.id].elite);
-  textoPixel(rainha && resto === 0 ? trad('FURIOSA!', 'ENRAGED!') : String(resto), W / 2, m + 14 * u, 6 * u, resto <= 5 ? '#e43b44' : '#f4f4f4', 'center');
-  if (jogo.estado === 'coletando') {
+  if (!exp) textoPixel(rainha && resto === 0 ? trad('FURIOSA!', 'ENRAGED!') : String(resto), meio, m + 14 * u, 6 * u, resto <= 5 ? '#e43b44' : '#f4f4f4', 'center');
+  if (!exp && jogo.estado === 'coletando') {
     const final2 = ondaDeRainha();
     textoPixel(final2 ? trad('RAINHA DERROTADA!', 'QUEEN DEFEATED!') : trad('ONDA COMPLETA!', 'WAVE CLEARED!'), W / 2, canvas.height * 0.3, 7 * u, '#a7f070', 'center');
   }
