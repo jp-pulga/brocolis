@@ -5,6 +5,7 @@ function iniciarExpedicao() {
   Som.iniciar();
   novoJogo();
   jogo.expedicao = {
+    local: jogo.cenario, // o escolhido no menu: é o que vale para as conquistas de local
     andar: 0,
     retrato: innerHeight > innerWidth,
     restantes: Arte.cenarios.filter((id) => id !== jogo.cenario),
@@ -119,7 +120,6 @@ function entrarSala(id, lado) {
     y: centroExpedicao().y - dy * (centroExpedicao().y - 115),
     olhar: dx || 1,
   });
-  soltarManche();
   if (id === 'feira' || id === 'tesouro') exp.limpas.add(id);
   exp.livre = exp.limpas.has(id);
   if (!exp.livre) {
@@ -160,6 +160,9 @@ function explorarSala() {
   jogo.particulas = [];
   jogo.numeros = [];
   jogo.jogador.invuln = 0;
+  // A exploração não roda atualizar(): o que ficou pela metade no combate congelaria.
+  jogo.tremor = 0;
+  for (const a of jogo.armas) a.golpe = 0;
   // Se o combate terminou sobre o alçapão, só descer após sair e voltar.
   exp.descidaPronta = dist2(jogo.jogador, centroExpedicao()) > 55 ** 2;
   continuar();
@@ -230,8 +233,15 @@ function atualizarExploracao(dt) {
       dy = (exp.alvo.y - j.y) / distancia;
     }
   }
+  jogo.tempoOnda += dt; // mantém a Flor Orbital girando
+  const { x: cx, y: cy } = centroExpedicao();
+  const vaoX = j.x < 90 || j.x > MUNDO.w - 90,
+    vaoY = j.y < 90 || j.y > MUNDO.h - 90;
   j.x += dx * velocidadeJogador() * dt;
   j.y += dy * velocidadeJogador() * dt;
+  // Dentro da passagem, os batentes seguram o passo lateral.
+  if (vaoX) j.y = clamp(j.y, cy - 36, cy + 36);
+  if (vaoY) j.x = clamp(j.x, cx - 36, cx + 36);
   if (dx) j.olhar = Math.sign(dx);
   if (dx || dy) j.passo += 12 * dt;
   const portas = exp.portas[exp.pos];
@@ -244,12 +254,18 @@ function atualizarExploracao(dt) {
   if (j.y <= 30 || j.y >= MUNDO.h - 30) return entrarSala(portas[vertical], vertical);
 
   if (exp.pos === 'feira') {
-    const centro = centroExpedicao();
-    const x = j.x - centro.x,
-      y = j.y - centro.y;
+    const x = j.x - cx,
+      y = j.y - cy;
     if (Math.abs(x) < 109 && Math.abs(y) < 85) {
-      if (109 - Math.abs(x) < 85 - Math.abs(y)) j.x = centro.x + Math.sign(x) * 109;
-      else j.y = centro.y + Math.sign(y) * 85;
+      // Quem clicou na porta do outro lado contorna a banca em vez de parar nela.
+      const desvio = exp.alvo && !exp.conversar ? velocidadeJogador() * dt : 0;
+      if (109 - Math.abs(x) < 85 - Math.abs(y)) {
+        j.x = cx + Math.sign(x) * 109;
+        if (exp.alvo?.y === cy) j.y += (Math.sign(y) || 1) * desvio;
+      } else {
+        j.y = cy + (Math.sign(y) || 1) * 85;
+        if (exp.alvo?.x === cx) j.x += (Math.sign(x) || 1) * desvio;
+      }
     }
   }
   const d = dist2(j, centroExpedicao());
@@ -270,6 +286,9 @@ function desenharMinimapa(exp) {
     ctx.fillStyle = cor;
     ctx.fillRect(Math.round(x + a * u), Math.round(y + b * u), Math.ceil(w * u), Math.ceil(h * u));
   }
+  // Em combate fica translúcido, para não esconder pragas e tiros no canto.
+  ctx.save();
+  if (!exp.livre) ctx.globalAlpha = 0.4;
   bloco(-2, -2, 44, 36, 'rgba(26,28,44,.88)');
   for (const id of exp.visitadas) {
     const [a, b] = exp.pontos[id],
@@ -283,6 +302,20 @@ function desenharMinimapa(exp) {
     bloco(i, j, 8, 6, id === exp.pos ? '#a7f070' : '#94b0c2');
     if (id === exp.pos) bloco(i + 3, j + 2, 2, 2, '#1a1c2c');
   }
+  ctx.restore();
+}
+
+// O balão usa a resolução cheia: na tela baixa o texto sairia borrado.
+function desenharBalaoTico() {
+  const msg = pertoDeTico() ? (toque ? trad('Negociar', 'Trade') : trad('E · Negociar', 'E · Trade')) : 'Tico';
+  const x = bx(MUNDO.w / 2) * K,
+    y = (by(MUNDO.h / 2) - 41) * K;
+  ctx.font = `${4 * K}px ${FONTE}`;
+  const w = ctx.measureText(msg).width / 2 + 5 * K;
+  ctx.fillStyle = '#191927';
+  ctx.fillRect(x - w, y - 6 * K, w * 2, 12 * K);
+  ctx.fillRect(x - 2 * K, y + 6 * K, 4 * K, 2 * K);
+  textoPixel(msg, x, y + K / 2, 4 * K, '#ffcd75', 'center');
 }
 
 function desenharPassagens(exp) {
@@ -426,15 +459,6 @@ function desenharPassagens(exp) {
     }
     Arte.sprite(c, 'arma_cogumelo', cx - 22, cy + 1);
     Arte.sprite(c, 'arma_limao', cx + 22, cy + 1);
-    const msg = pertoDeTico() ? (toque ? trad('Negociar', 'Trade') : trad('E · Negociar', 'E · Trade')) : 'Tico';
-    c.font = 'bold 7px monospace';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    const w = Math.ceil(c.measureText(msg).width / 2) + 5;
-    rect(cx - w, cy - 47, w * 2, 12, pal.k);
-    rect(cx - 2, cy - 35, 4, 2, pal.k);
-    c.fillStyle = pal.y;
-    c.fillText(msg, cx, cy - 41);
   }
   if (exp.livre && exp.pos === 'chefe') {
     rect(cx - 18, cy - 15, 36, 30, '#1a1c2c');
