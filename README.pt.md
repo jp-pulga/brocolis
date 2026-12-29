@@ -22,7 +22,7 @@ O idioma padrão é inglês. Escolha um dos dez idiomas no menu inicial. A prefe
 
 Depois de escolher o herói, o Perigo e o local, clique em **Expedição**. **Jogar** continua iniciando a campanha de ondas. Os dois modos compartilham classes, conquistas, recordes e desbloqueios de Perigo.
 
-- Desça cinco andares de 10 m. O local escolhido é o primeiro. Os outros quatro são sorteados sem repetição.
+- Desça cinco andares de 10 m. O local escolhido é o primeiro e o que vale para as conquistas de local. Os outros quatro são sorteados sem repetição.
 - Caminhe até uma passagem aberta com WASD, setas ou o manche. Também dá para clicar ou tocar na passagem. O minimapa mostra apenas as salas visitadas e destaca em verde a sala atual.
 - A velocidade base é 288 na Expedição e 230 na campanha de ondas. Os modificadores da classe e dos itens continuam valendo.
 - Cada sala de combate começa com um grupo definido de pragas, sem cronômetro ou reforços. A quantidade varia com a profundidade e o Perigo. Elimine todas as pragas para abrir as portas. Limpe os dois ramos a partir da Entrada para liberar o chefe.
@@ -188,6 +188,7 @@ Canvas 2D, sem dependências nem build:
 
 - `src/idioma.js` — preferência de idioma, textos fixos do HTML e função `trad` usada pelo jogo.
 - `src/jogo.js` — regras, ondas, loja e desenho. O mundo é desenhado numa tela pequena (1 pixel = 1 pixel de sprite) e ampliado por um fator inteiro, para os pixels ficarem nítidos.
+- `src/expedicao.js` — modo Expedição: salas, portas, minimapa, Tico e descida entre andares. Aqui a ampliação é fracionária, para a sala inteira caber na tela.
 - `src/arte.js` — sprites em pixel art (grades de letras + paleta Sweetie 16) e o chão da horta.
 - `src/som.js` — efeitos e música sintetizados com Web Audio (tecla **M** liga/desliga). São cinco faixas (tabela `FAIXAS`) sorteadas sem repetir, uma por onda, mais a da Rainha; na feira a música segue abafada.
 

@@ -18,6 +18,18 @@ English is the default. Choose one of ten languages from the menu. Your browser 
 - At the end of each wave, all remaining seeds and tomatoes fly to Brocolator.
 - Between waves, choose one upgrade per level gained and shop at the **Garden Market**.
 
+## Expedition
+
+Pick a hero, a Danger level and a location, then choose **Expedition**. **Play** still starts the wave campaign. Both modes share classes, achievements, records and Danger unlocks.
+
+- Descend five floors of 10 m each. The chosen location is the first floor and the one that counts for location achievements. The other four are shuffled without repeats.
+- Walk through open doors with WASD, the arrow keys or the joystick, or click or tap a door. The minimap shows only visited rooms and highlights the current one.
+- Each combat room holds a fixed group of pests, with no timer and no reinforcements. Clear both branches from the Entry to unlock the boss.
+- In the Shop, approach **Tico** and press **E**, or click or tap him, to trade. Offers refresh after each fight.
+- Seeds and Harvesting give currency only. There is no XP or leveling up.
+- The Treasure room holds one free item. Each defeated boss grants a legendary item without penalties.
+- After the boss, step into the central trapdoor to go down. At 50 m, defeat the Queen (two on Danger 5) and her escort to win. Endless mode is exclusive to the wave campaign.
+
 ## Waves
 
 The campaign lasts 15 waves. Pest health and damage scale each wave according to `PRAGAS` in `src/jogo.js`. The market previews the next wave. Encounters are rolled at the start of the run and stay the same when you reroll offers.
@@ -173,6 +185,7 @@ The game uses Canvas 2D and needs no dependencies or build step.
 
 - `src/idioma.js` handles language preferences, HTML labels and the game's `trad` function. Additional translations live in `src/traducoes.js`.
 - `src/jogo.js` implements game rules, waves, the market and rendering. The game draws the world at sprite resolution and scales it by an integer to keep the pixels sharp.
+- `src/expedicao.js` contains Expedition mode: rooms, doors, minimap, Tico and the descent. It uses fractional scaling so the whole room fits on screen.
 - `src/arte.js` defines pixel art sprites with letter grids and the Sweetie 16 palette, plus the garden floor.
 - `src/som.js` synthesizes music and effects with Web Audio. **M** toggles sound. Five tracks (`FAIXAS`) play in random order without repeats, one per wave. The Queen has her own track. Music is muffled at the market.
 

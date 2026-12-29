@@ -808,10 +808,13 @@ $('btn-pausa').onclick = () => { if (jogo && jogo.estado === 'jogando') pausar()
 // mais longe do centro, mais rápido (até RAIO_MANCHE). Medidas em px de CSS.
 const RAIO_MANCHE = 56, FOLGA_MANCHE = 8;
 const manche = { id: null, x0: 0, y0: 0, x: 0, y: 0 };
+// na Expedição, o herói anda também enquanto as sementes voam até ele
+function podeAndar() { return jogo?.estado === 'jogando' || (jogo?.estado === 'coletando' && !!jogo.expedicao); }
 function soltarManche(e) { if (!e || e.pointerId === manche.id) manche.id = null; }
 canvas.addEventListener('pointerdown', (e) => {
-  if (manche.id === null && apontarPassagem(e)) { e.preventDefault(); return; }
-  if (e.pointerType === 'mouse' || manche.id !== null || !jogo || jogo.estado !== 'jogando') return;
+  // no toque, o dedo que encosta numa porta também vira manche: arrastar assume o controle do caminho
+  if (manche.id === null && apontarPassagem(e)) e.preventDefault();
+  if (e.pointerType === 'mouse' || manche.id !== null || !podeAndar()) return;
   manche.id = e.pointerId;
   manche.x0 = manche.x = e.clientX; manche.y0 = manche.y = e.clientY;
   canvas.setPointerCapture(e.pointerId);
@@ -912,7 +915,7 @@ $('exp-info').textContent = trad('Jogar · 15 ondas  /  Expedição · 5 andares
 $('exp-iniciar').onclick = iniciarExpedicao;
 $('exp-voltar').textContent = trad('Voltar à sala', 'Back to room');
 $('exp-voltar').onclick = explorarSala;
-$('btn-reiniciar').onclick = () => jogo.expedicao ? iniciarExpedicao() : comecar;
+$('btn-reiniciar').onclick = () => jogo.expedicao ? iniciarExpedicao() : comecar();
 $('btn-classes').onclick = () => { jogo = null; MUNDO = ARENA; chaoImg = null; redimensionar(); desenharClasses(); mostrar('tela-inicio'); };
 $('btn-continuar').onclick = continuar;
 $('btn-proxima').onclick = proximaOnda;
@@ -1020,6 +1023,7 @@ function entreOndas() {
     const item = jogo.premioElite;
     receberItem(item, 4);
     notas.push('Elite: ' + item.nome + ' IV');
+    if (jogo.expedicao) jogo.expedicao.mensagem = 'Elite: ' + item.nome + ' IV';
     jogo.premioElite = null;
   }
   if (jogo.colheitaRecebida) notas.push(trad('Colheita: +', 'Harvest: +') + jogo.colheitaRecebida + (jogo.expedicao ? trad(' sementes', ' seeds') : trad(' sementes e XP', ' seeds and XP')));
@@ -1692,7 +1696,7 @@ function fim(vitoria) {
   let novidade = '';
   if (vitoria) {
     conquistar('vitoria');
-    for (const alvo of [jogo.classes[0], jogo.cenario]) {
+    for (const alvo of [jogo.classes[0], jogo.expedicao?.local ?? jogo.cenario]) {
       const id = 'ganhou-' + alvo;
       if (CONQUISTAS.some(c => c.id === id)) conquistar(id);
     }
@@ -2212,9 +2216,9 @@ function atualizarEstruturas(dt) {
     } else if (d.tipo === 'mina') {
       if (s.t > 0 || jogo.minas.filter((m) => m.dona === s).length >= d.max) continue;
       s.t = d.cd;
-      const a = rand(0, Math.PI * 2), dist = rand(70, 200);
+      const a = rand(0, Math.PI * 2), dist = rand(70, 200), margem = jogo.expedicao ? 90 : 30;
       jogo.minas.push({
-        x: clamp(j.x + Math.cos(a) * dist, 30, MUNDO.w - 30), y: clamp(j.y + Math.sin(a) * dist, 30, MUNDO.h - 30),
+        x: clamp(j.x + Math.cos(a) * dist, margem, MUNDO.w - margem), y: clamp(j.y + Math.sin(a) * dist, margem, MUNDO.h - margem),
         dona: s, armando: 0.8,
       });
     }
@@ -2299,6 +2303,16 @@ function atualizarSalto(e, dt) {
   e.timerTiro = e.segundoSalto ? 0.2 : 2.6;
 }
 
+function moverJogador(dt) {
+  const j = jogo.jogador, { dx, dy } = direcaoEntrada();
+  const margem = jogo.expedicao ? 90 : 20;
+  j.x = clamp(j.x + dx * velocidadeJogador() * dt, margem, MUNDO.w - margem);
+  j.y = clamp(j.y + dy * velocidadeJogador() * dt, margem, MUNDO.h - margem);
+  if (dx) j.olhar = Math.sign(dx);
+  j.passo += (dx || dy) ? dt * 12 : 0;
+  return { dx, dy };
+}
+
 function atualizar(dt) {
   const j = jogo.jogador;
   if (jogo.expedicao) {
@@ -2308,13 +2322,8 @@ function atualizar(dt) {
   jogo.tempoOnda += dt;
 
   // movimento do jogador
-  const { dx, dy } = direcaoEntrada();
   const xAnterior = j.x, yAnterior = j.y;
-  const margem = jogo.expedicao ? 90 : 20;
-  j.x = clamp(j.x + dx * velocidadeJogador() * dt, margem, MUNDO.w - margem);
-  j.y = clamp(j.y + dy * velocidadeJogador() * dt, margem, MUNDO.h - margem);
-  if (dx) j.olhar = Math.sign(dx);
-  j.passo += (dx || dy) ? dt * 12 : 0;
+  const { dx, dy } = moverJogador(dt);
   j.invuln = Math.max(0, j.invuln - dt);
   jogo.tremor = Math.max(0, jogo.tremor - dt);
 
@@ -2539,6 +2548,7 @@ function iniciarColeta() {
 function atualizarColeta(dt) {
   const j = jogo.jogador;
   jogo.tempoColeta += dt;
+  if (jogo.expedicao) moverJogador(dt); // as portas vão abrir: não prende quem já corre para uma
   // acelera com o tempo, para não demorar mesmo com muita coisa no chão
   const vel = 250 + jogo.tempoColeta * 1400;
   for (const g of jogo.gotas) {
@@ -2625,7 +2635,7 @@ function desenharPraga(e, t) {
 
 function desenharBrocolis(j, t) {
   if (j.invuln > 0 && Math.floor(j.invuln * 20) % 2 === 0) return; // pisca ao levar dano
-  const andando = direcaoEntrada().dx || direcaoEntrada().dy;
+  const andando = direcaoEntrada().dx || direcaoEntrada().dy || jogo.expedicao?.alvo;
   const quadro = andando ? Math.floor(j.passo / 2) % 2 : Math.floor(t * 2) % 2;
   const x = bx(j.x), y = by(j.y);
   Arte.sombra(bctx, x, y + 8, 14);
@@ -2761,7 +2771,7 @@ function desenhar() {
     }
 
     // manche do toque: base onde o dedo encostou e o pino onde ele está
-    if (manche.id !== null && jogo.estado === 'jogando') {
+    if (manche.id !== null && podeAndar()) {
       const e = (window.devicePixelRatio || 1) / K, d = direcaoManche();
       const x0 = Math.round(manche.x0 * e), y0 = Math.round(manche.y0 * e), r = Math.round(RAIO_MANCHE * e);
       Arte.circuloCheio(bctx, x0, y0, r, 'rgba(26,28,44,.25)');
@@ -2843,8 +2853,9 @@ function desenharHUD() {
   if (exp) {
     const sala = { entrada: trad('Entrada','Entry'), ninho: trad('Ninho','Nest'), guarda: trad('Guarda','Guard'),
       chefe: trad('Chefe','Boss'), feira: trad('Feira','Shop'), tesouro: trad('Tesouro','Treasure') };
-    titulo = exp.andar * 10 + ' m - ' + sala[exp.pos].toUpperCase();
+    titulo = exp.andar * 10 + ' m - ' + semAcento(sala[exp.pos]).toUpperCase();
     desenharMinimapa(exp);
+    if (exp.pos === 'feira') desenharBalaoTico();
   }
   const meio = exp?.portas[exp.pos].N && !exp.retrato ? W * 0.68 : W / 2;
   textoPixel(titulo, meio, m + 4 * u, 4 * u, !exp?.livre && ondaDeRainha() ? '#ef7d57' : '#ffcd75', 'center');
@@ -2873,8 +2884,9 @@ function desenharHUD() {
     const grupo = rainha ? rainhas : [grandao];
     const frac = grupo.reduce((t, e) => t + Math.max(0, e.vida), 0) / (grupo[0].vidaMax * (rainha ? Math.max(grupo.length, jogo.rainhasNaOnda || 1) : 1));
     const nome = semAcento(PRAGAS[grandao.id].nome).toUpperCase() + (rainha && jogo.rainhasNaOnda > 1 ? ` X${rainhas.length}` : '');
-    const lg = Math.min(180 * u, W - 90 * u); // em tela estreita não cobre o contador de sementes
-    barraPixel(W / 2 - lg / 2, m + 22 * u, lg, 6 * u, frac, '#ef7d57', '#ffcd75', nome);
+    const lg = Math.min(180 * u, W - (exp ? 100 : 90) * u); // em tela estreita não cobre o contador de sementes nem o minimapa
+    const yb = exp?.retrato && toque ? Math.max(m + 22 * u, 62 * (window.devicePixelRatio || 1)) : m + 22 * u; // abaixo dos botões
+    barraPixel(W / 2 - lg / 2, yb, lg, 6 * u, frac, '#ef7d57', '#ffcd75', nome);
   }
 
   // aviso grande no meio da tela (início de onda, horda, elite)
